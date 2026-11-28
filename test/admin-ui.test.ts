@@ -65,6 +65,12 @@ describe("admin interface", () => {
     }
   });
 
+  it("sends the root address to the dashboard", async () => {
+    const response = await SELF.fetch("https://worker.test/", { redirect: "manual" });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("https://worker.test/admin");
+  });
+
   it("serves the bundled Rubik font", async () => {
     const response = await SELF.fetch("https://worker.test/fonts/Rubik-hebrew.woff2");
     expect(response.status).toBe(200);

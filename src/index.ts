@@ -23,6 +23,7 @@ export default {
     try {
       const file = request.method === "GET" ? STATIC_FILES[url.pathname] : undefined;
       if (file) return new Response(file.body, { headers: { "Content-Type": file.type, "Cache-Control": "public, max-age=31536000, immutable" } });
+      if (request.method === "GET" && url.pathname === "/") return Response.redirect(new URL("/admin", url).toString(), 302);
       const adminUiResponse = request.method === "GET" ? handleAdminUi(url) : null;
       if (adminUiResponse) return adminUiResponse;
       if (request.method === "GET" && url.pathname === "/health") {
