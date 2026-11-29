@@ -60,10 +60,6 @@ const HTML = `<!doctype html>
       <button class="nav-tab" data-view="connections" type="button">${icon("plug")}<span>חיבורים ושימוש</span></button>
       <button class="nav-tab" data-view="ai" type="button">${icon("spark")}<span>חיבור ל-Claude ו-GPT</span></button>
     </nav>
-    <section class="rail-summary" aria-labelledby="railSummaryTitle">
-      <h3 id="railSummaryTitle">רצות עכשיו</h3>
-      <div class="rail-cards" id="railCards"><p class="rail-empty">אחרי החיבור יופיעו כאן האוטומציות הפעילות.</p></div>
-    </section>
     <div class="account" id="accountBox">
       <div class="me" id="meChip" hidden><span class="avatar" id="meAvatar"></span><b id="meName"></b></div>
       <div class="connection" id="connectionBox">
@@ -229,6 +225,11 @@ const HTML = `<!doctype html>
       <div class="tiles-grid" id="usageList"><p class="rail-empty">נטען אחרי החיבור.</p></div>
     </section>
   </main>
+  <div class="drawer-scrim" id="postScrim" hidden></div>
+  <aside class="post-drawer" id="postDrawer" hidden aria-label="פרטי הפרסום" role="dialog" aria-modal="true">
+    <div class="pd-head"><b id="pdTitle">פרסום</b><button type="button" class="pd-close" id="pdClose" aria-label="סגירה">×</button></div>
+    <div class="pd-body" id="pdBody"></div>
+  </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/admin/app.js" defer></script>
 </body>
@@ -283,7 +284,7 @@ svg{display:block;width:22px;height:22px;flex:none}
 .rail-card strong,.rail-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rail-card strong{font-size:var(--fs-sm)}
 .rail-card small{color:var(--text-2);font-size:var(--fs-xs)}
-.account{display:grid;gap:12px;padding-top:16px;border-top:var(--bw) solid var(--ink)}
+.account{margin-top:auto;display:grid;gap:12px;padding-top:16px;border-top:var(--bw) solid var(--ink)}
 .me{display:flex;align-items:center;gap:10px;font-weight:500;font-size:var(--fs-sm);min-width:0}
 .me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .avatar{flex:none;display:grid;place-items:center;width:40px;height:40px;overflow:hidden;border:var(--bw) solid var(--ink);border-radius:50%;background:var(--lemon);font-weight:700}
@@ -485,7 +486,26 @@ input:focus-visible+.switch{outline:3px solid var(--cobalt);outline-offset:2px}
 .day-detail h3{margin:8px 0 0;font-size:var(--fs-lg)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:var(--fs-xs);color:var(--text-2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
+.lg-s{background:var(--lemon)}.lg-p{background:var(--ok-soft)}.lg-f{background:var(--tomato-soft)}.legend .lg-a{background:var(--cobalt);border-radius:50%}
 .legend i{width:14px;height:14px;border:var(--bw) solid var(--ink);border-radius:4px}
+.drawer-scrim{position:fixed;inset:0;z-index:40;background:rgba(17,17,17,.35)}
+.post-drawer{position:fixed;top:24px;bottom:24px;left:24px;z-index:41;width:480px;display:flex;flex-direction:column;background:var(--surface);border:var(--bw) solid var(--ink);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+.pd-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:var(--bw) solid var(--ink)}
+.pd-head b{font-size:var(--fs-lg)}
+.pd-close{width:40px;height:40px;border:var(--bw) solid var(--ink);border-radius:var(--r-sm);font-size:var(--fs-lg)}
+.pd-body{flex:1;overflow-y:auto;padding:20px 22px;display:grid;gap:16px;align-content:start}
+.pd-media{aspect-ratio:1;max-height:320px;width:100%;overflow:hidden;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);background:var(--surface-2)}
+.pd-media img,.pd-media video{width:100%;height:100%;object-fit:cover;display:block}
+.pd-cap{margin:0;font-size:var(--fs-sm);white-space:pre-wrap;max-height:9em;overflow:auto}
+.pd-box{display:grid;gap:10px;padding:14px;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);background:#fff}
+.pd-box h4{margin:0;font-size:var(--fs-md)}
+.pd-box dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 10px;margin:0;font-size:var(--fs-sm)}
+.pd-box dt{color:var(--text-2)}.pd-box dd{margin:0;overflow-wrap:anywhere}
+.pd-actions{display:flex;flex-wrap:wrap;gap:10px}
+.pd-actions .btn{flex:1 1 140px}
+.btn.danger{background:var(--tomato-soft)}
+.chip{cursor:pointer}
+.chip:hover{outline:2px solid var(--ink)}
 .tiles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
 .stat{display:grid;gap:6px;padding:20px;background:var(--surface);border:var(--bw) solid var(--ink);border-radius:var(--r-card);box-shadow:var(--shadow)}
 .stat span,.stat small{color:var(--text-2);font-size:var(--fs-xs)}
@@ -539,7 +559,7 @@ main{margin:0;padding:16px 16px 40px}
 .row-thumb{width:64px;height:64px}
 .month{gap:3px}.mday{min-height:64px;padding:4px;gap:3px}.chip{padding:2px;font-size:0}.chip span{display:none}.chip img,.chip i{width:100%;height:22px}.month-nav b{min-width:100px}.row-actions{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
 .when-big{grid-column:1/-1}
-.toast{left:16px;right:16px;bottom:16px}
+.toast{left:16px;right:16px;bottom:16px}.post-drawer{inset:auto 0 0 0;width:auto;max-height:88vh;border-radius:var(--r-card) var(--r-card) 0 0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 `;
@@ -659,7 +679,7 @@ const JAVASCRIPT = String.raw`
   function ruleLabel(rule){var ids=ruleMediaIds(rule);if(rule.postId&&ids[0]==='*')return 'פוסט מתוזמן';if(rule.mediaMode==='stories')return 'כל הסטוריז';if(ids.indexOf('*')>=0)return 'כל הפוסטים';var media=state.media.find(function(v){return ids.indexOf(v.id)>=0});return text(media&&media.caption,'פוסט').slice(0,60)}
   function ruleName(rule){return rule.keywords&&rule.keywords.length?rule.keywords.join(', '):'כל תגובה'}
   function actionIcon(type){return '<img src="/icons/action-'+(type==='edit'?'delete':'edit')+'.svg" alt="">'}
-  function renderRailSummary(){var box=byId('railCards');var active=state.automations.filter(function(r){return r.enabled});box.innerHTML='';if(!active.length){box.innerHTML='<p class="rail-empty">'+(state.automations.length?'אין אוטומציות פעילות כרגע.':'אחרי החיבור יופיעו כאן האוטומציות הפעילות.')+'</p>';return}
+  function renderRailSummary(){var box=byId('railCards');if(!box)return;var active=state.automations.filter(function(r){return r.enabled});box.innerHTML='';if(!active.length){box.innerHTML='<p class="rail-empty">'+(state.automations.length?'אין אוטומציות פעילות כרגע.':'אחרי החיבור יופיעו כאן האוטומציות הפעילות.')+'</p>';return}
     active.forEach(function(rule){var card=document.createElement('button');card.type='button';card.className='rail-card';card.dataset.editRule=rule.id;card.setAttribute('aria-label','עריכת האוטומציה '+ruleName(rule));card.innerHTML='<span class="rail-thumb">'+ruleThumb(rule)+'</span><span><strong>'+escapeHtml(ruleName(rule))+'</strong><small>'+num(rule.commentCount)+' הגיבו · '+num(rule.sentCount)+' נשלחו</small></span>';box.appendChild(card)})}
   function renderRules(){var list=byId('rulesListAll');list.innerHTML='';if(!state.automations.length)list.innerHTML='<div class="empty-rules">עדיין אין אוטומציות. יוצרים את הראשונה ב"יצירת אוטומציה".</div>';
     state.automations.forEach(function(rule){var row=document.createElement('article');row.className='rule-row';row.innerHTML='<span class="row-thumb">'+ruleThumb(rule)+'</span><div class="row-copy"><h3>'+escapeHtml(ruleName(rule))+'</h3><p>'+escapeHtml(ruleLabel(rule))+'</p><div class="tags"><span class="pill '+(rule.enabled?'ok':'')+'">'+(rule.enabled?'פעילה':'מושהית')+'</span><span class="pill">'+(rule.followGate?'רק עוקבים':'לכולם')+'</span><span class="pill blue">'+num(rule.commentCount)+' הגיבו · '+num(rule.sentCount)+' נשלחו</span></div></div><div class="row-actions"><button type="button" class="btn" data-edit="'+escapeHtml(rule.id)+'" aria-label="עריכת האוטומציה '+escapeHtml(ruleName(rule))+'">עריכה</button><button type="button" class="btn" data-delete="'+escapeHtml(rule.id)+'" aria-label="מחיקת האוטומציה '+escapeHtml(ruleName(rule))+'">מחיקה</button></div>';list.appendChild(row)});
@@ -679,7 +699,7 @@ const JAVASCRIPT = String.raw`
   function when(iso){if(!iso)return {date:'',left:''};var d=new Date(iso);var date=d.toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric',timeZone:'Asia/Jerusalem'})+' · '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jerusalem'});var days=Math.round((d-Date.now())/864e5);var left=d<Date.now()?'עבר המועד':days<1?'היום':days===1?'מחר':'בעוד '+days+' ימים';return {date:date,left:left}}
   function postRow(p){var rule=state.automations.find(function(r){return r.postId===p.id});var w=when(p.scheduledFor);var thumb=p.mediaUrl?(p.mediaType==='video'?'<video src="'+escapeHtml(p.mediaUrl)+'" muted preload="metadata"></video>':'<img src="'+escapeHtml(p.mediaUrl)+'" alt="" loading="lazy">'):'◷';
       var kind=p.mediaCount>1?'קרוסלה, '+p.mediaCount+' פריטים':p.mediaType==='video'?'סרטון':'תמונה';var status=p.status==='failed'?'<span class="pill red">נכשל</span>':p.status==='published'?'<span class="pill ok">פורסם</span>':'<span class="pill lemon">ממתין</span>';var waiting=p.status!=='published'&&p.status!=='failed';
-      var row=document.createElement('article');row.className='sched-row';row.innerHTML='<span class="row-thumb">'+thumb+'</span><div class="row-copy"><h3>'+kind+'</h3><p>'+escapeHtml(text(p.caption,'בלי תיאור'))+'</p><div class="tags">'+status+(rule?'<span class="pill blue">עם אוטומציה: '+escapeHtml(ruleName(rule))+'</span>':'<span class="pill">בלי אוטומציה</span>')+(p.error?'<span class="pill red">'+escapeHtml(p.error).slice(0,80)+'</span>':'')+(p.platformPostUrl?'<a class="pill" href="'+escapeHtml(p.platformPostUrl)+'" target="_blank" rel="noopener">לפוסט באינסטגרם</a>':'')+'</div></div><div class="row-actions"><div class="when-big"><b>'+w.date+'</b><small>'+(waiting?w.left:'')+'</small></div>'+(waiting?'<button type="button" class="btn blue" data-publish="'+p.id+'">פרסום עכשיו</button><button type="button" class="btn" data-cancel="'+p.id+'">ביטול תזמון</button>':'')+'</div>';return row}
+      var row=document.createElement('article');row.className='sched-row';row.dataset.post=p.id;row.innerHTML='<span class="row-thumb">'+thumb+'</span><div class="row-copy"><h3>'+kind+'</h3><p>'+escapeHtml(text(p.caption,'בלי תיאור'))+'</p><div class="tags">'+status+(rule?'<span class="pill blue">עם אוטומציה: '+escapeHtml(ruleName(rule))+'</span>':'<span class="pill">בלי אוטומציה</span>')+(p.error?'<span class="pill red">'+escapeHtml(p.error).slice(0,80)+'</span>':'')+(p.platformPostUrl?'<a class="pill" href="'+escapeHtml(p.platformPostUrl)+'" target="_blank" rel="noopener">לפוסט באינסטגרם</a>':'')+'</div></div><div class="row-actions"><div class="when-big"><b>'+w.date+'</b><small>'+(waiting?w.left:'')+'</small></div>'+(waiting?'<button type="button" class="btn blue" data-publish="'+p.id+'">פרסום עכשיו</button><button type="button" class="btn" data-cancel="'+p.id+'">ביטול תזמון</button>':'')+'</div>';return row}
   function renderPosts(){var list=byId('scheduledList');byId('navScheduledCount').textContent=state.posts.length;list.innerHTML='';if(!state.posts.length){list.innerHTML='<div class="empty-rules">אין פרסומים מתוזמנים. יוצרים אחד ב"יצירת פוסט".</div>';return}
     state.posts.forEach(function(p){list.appendChild(postRow(p))})}
   async function loadPosts(){if(!state.token)return;try{var r=await api('/api/posts?status=scheduled');state.posts=r.posts||[];renderPosts()}catch(error){toast(error.message,true)}loadCalendar()}
@@ -690,7 +710,7 @@ const JAVASCRIPT = String.raw`
   async function loadCalendar(){if(!state.token)return;var y=calMonth.y,m=calMonth.m;var from=new Date(Date.UTC(y,m,1-7)),to=new Date(Date.UTC(y,m+1,7));var f=function(d){return d.toISOString().slice(0,10)};
     try{var r=await api('/api/posts?fromDate='+f(from)+'&toDate='+f(to));calPosts=(r.posts||[]).filter(function(p){return p.scheduledFor&&p.status!=='cancelled'&&p.status!=='draft'});renderCalendar()}catch(error){toast(error.message,true)}}
   function chipHtml(p){var rule=state.automations.find(function(r){return r.postId===p.id});var st=p.status==='failed'?'failed':p.status==='published'?'published':'';var img=p.mediaUrl&&p.mediaType!=='video'?'<img src="'+escapeHtml(p.mediaUrl)+'" alt="">':'<i>'+(p.mediaType==='video'?'▶':'◷')+'</i>';
-    return '<span class="chip '+st+(rule?' auto':'')+'" title="'+escapeHtml(text(p.caption,'פוסט').slice(0,80))+'">'+img+'<span>'+ilTime(p.scheduledFor)+' '+escapeHtml(text(p.caption,'פוסט').slice(0,24))+'</span></span>'}
+    return '<span class="chip '+st+(rule?' auto':'')+'" role="button" tabindex="0" data-post="'+p.id+'" title="'+escapeHtml(text(p.caption,'פוסט').slice(0,80))+'">'+img+'<span>'+ilTime(p.scheduledFor)+' '+escapeHtml(text(p.caption,'פוסט').slice(0,24))+'</span></span>'}
   function renderCalendar(){var y=calMonth.y,m=calMonth.m;byId('monthTitle').textContent=new Date(Date.UTC(y,m,1)).toLocaleDateString('he-IL',{month:'long',year:'numeric',timeZone:'UTC'});
     var byDay={};calPosts.forEach(function(p){var k=ilDateKey(p.scheduledFor);(byDay[k]=byDay[k]||[]).push(p)});
     var first=new Date(Date.UTC(y,m,1));var start=new Date(Date.UTC(y,m,1-first.getUTCDay()));var t=israelToday();var todayKey=t.y+'-'+pad2(t.m+1)+'-'+pad2(t.d);
@@ -699,19 +719,40 @@ const JAVASCRIPT = String.raw`
       var cls='mday'+(d.getUTCMonth()!==m?' out':'')+(key===todayKey?' today':'')+(key===calSel?' sel':'');
       cells.push('<button type="button" class="'+cls+'" data-day="'+key+'" aria-label="'+d.getUTCDate()+' '+(list.length?list.length+' פרסומים':'אין פרסומים')+'"><b>'+d.getUTCDate()+'</b>'+list.slice(0,3).map(chipHtml).join('')+(list.length>3?'<span class="more-chip">ועוד '+(list.length-3)+'</span>':'')+'</button>')}
     byId('monthGrid').innerHTML=cells.join('');renderDay(byDay)}
-  function renderDay(byDay){var box=byId('dayDetail');if(!calSel){box.innerHTML='<div class="legend"><span><i style="background:var(--lemon)"></i>מתוזמן</span><span><i style="background:var(--ok-soft)"></i>פורסם</span><span><i style="background:var(--tomato-soft)"></i>נכשל</span><span><i style="background:var(--cobalt);border-radius:50%"></i>עם אוטומציה</span><span>לחיצה על יום מציגה את הפרטים</span></div>';return}
+  function renderDay(byDay){var box=byId('dayDetail');if(!calSel){box.innerHTML='<div class="legend"><span><i class="lg-s"></i>מתוזמן</span><span><i class="lg-p"></i>פורסם</span><span><i class="lg-f"></i>נכשל</span><span><i class="lg-a"></i>עם אוטומציה</span><span>לחיצה על יום מציגה את הפרטים</span></div>';return}
     var list=(byDay[calSel]||[]);var title=new Date(calSel+'T12:00:00Z').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});box.innerHTML='<h3>'+title+'</h3>';
     if(!list.length){box.innerHTML+='<div class="empty-rules">אין פרסומים ביום הזה. יוצרים אחד ב"יצירת פוסט".</div>';return}
     var wrap=document.createElement('div');wrap.className='sched';list.forEach(function(p){wrap.appendChild(postRow(p))});box.appendChild(wrap)}
-  byId('monthGrid').addEventListener('click',function(e){var b=e.target.closest('[data-day]');if(!b)return;calSel=calSel===b.dataset.day?null:b.dataset.day;renderCalendar()});
+  byId('monthGrid').addEventListener('click',function(e){var chip=e.target.closest('[data-post]');if(chip){e.stopPropagation();openPost(chip.dataset.post);return}var b=e.target.closest('[data-day]');if(!b)return;calSel=calSel===b.dataset.day?null:b.dataset.day;renderCalendar()});
   byId('monthNav').addEventListener('click',function(e){var b=e.target.closest('[data-mon]');if(!b)return;var n=Number(b.dataset.mon);if(n===0){var t=israelToday();calMonth={y:t.y,m:t.m}}else{var x=new Date(Date.UTC(calMonth.y,calMonth.m+n,1));calMonth={y:x.getUTCFullYear(),m:x.getUTCMonth()}}calSel=null;loadCalendar()});
   document.querySelectorAll('input[name="schedMode"]').forEach(function(i){i.addEventListener('change',function(){var cal=i.value==='calendar'&&i.checked;if(!i.checked)return;byId('monthGrid').hidden=!cal;byId('dayDetail').hidden=!cal;byId('monthNav').hidden=!cal;byId('scheduledList').hidden=cal;if(cal)loadCalendar()})});
   byId('dayDetail').addEventListener('click',function(e){scheduledAction(e)});
+  function findPost(id){return calPosts.concat(state.posts).find(function(p){return p.id===id})}
+  function openPost(id){var p=findPost(id);if(!p)return;var rule=state.automations.find(function(r){return r.postId===p.id});var w=when(p.scheduledFor);var waiting=p.status!=='published'&&p.status!=='failed';
+    byId('pdTitle').textContent=p.status==='published'?'פורסם':p.status==='failed'?'הפרסום נכשל':'מתוזמן';
+    var media=p.mediaUrl?(p.mediaType==='video'?'<video src="'+escapeHtml(p.mediaUrl)+'" controls muted playsinline></video>':'<img src="'+escapeHtml(p.mediaUrl)+'" alt="">'):'';
+    var html=(media?'<div class="pd-media">'+media+'</div>':'')+'<div class="pd-box"><dl><dt>מועד</dt><dd>'+w.date+(waiting?' ('+w.left+')':'')+'</dd><dt>סוג</dt><dd>'+(p.mediaCount>1?'קרוסלה, '+p.mediaCount+' פריטים':p.mediaType==='video'?'סרטון':'תמונה')+'</dd>'+(p.platformPostUrl?'<dt>באינסטגרם</dt><dd><a href="'+escapeHtml(p.platformPostUrl)+'" target="_blank" rel="noopener">פתיחת הפוסט</a></dd>':'')+(p.error?'<dt>שגיאה</dt><dd>'+escapeHtml(p.error)+'</dd>':'')+'</dl><p class="pd-cap">'+escapeHtml(text(p.caption,'בלי תיאור'))+'</p></div>';
+    if(rule){html+='<div class="pd-box"><h4>האוטומציה: '+escapeHtml(ruleName(rule))+'</h4><dl><dt>מצב</dt><dd>'+(rule.enabled?(p.status==='published'?'פעילה':'פעילה, תידלק כשהפוסט עולה'):'מושהית')+'</dd><dt>שער עוקבים</dt><dd>'+(rule.followGate?'רק עוקבים':'לכולם')+'</dd><dt>לינק</dt><dd dir="ltr">'+escapeHtml(rule.targetUrl||'')+'</dd><dt>הודעה</dt><dd>'+escapeHtml(String(rule.messageTemplate||'').replace(/\s*\{\{url\}\}\s*/g,' '))+'</dd><dt>מספרים</dt><dd>'+num(rule.commentCount)+' הגיבו · '+num(rule.sentCount)+' נשלחו · '+num(rule.followerCount)+' עוקבים</dd></dl><div class="pd-actions"><button type="button" class="btn" data-pd="edit" data-id="'+rule.id+'">עריכת האוטומציה</button><button type="button" class="btn" data-pd="toggle" data-id="'+rule.id+'" data-on="'+(rule.enabled?'0':'1')+'">'+(rule.enabled?'השהיה':'הפעלה')+'</button><button type="button" class="btn danger" data-pd="delrule" data-id="'+rule.id+'">מחיקת האוטומציה</button></div></div>'}
+    else html+='<div class="pd-box"><h4>אין אוטומציה לפוסט הזה</h4><p class="hint">'+(waiting?'אפשר לבקש מ-Claude: "תוסיף לפוסט המתוזמן אוטומציה עם המילה ... והלינק ...".':'אפשר ליצור אוטומציה על הפוסט ב"יצירת אוטומציה".')+'</p></div>';
+    if(waiting)html+='<div class="pd-actions"><button type="button" class="btn blue" data-pd="publish" data-id="'+p.id+'">פרסום עכשיו</button><button type="button" class="btn danger" data-pd="cancel" data-id="'+p.id+'">ביטול תזמון</button></div>';
+    byId('pdBody').innerHTML=html;byId('postDrawer').hidden=false;byId('postScrim').hidden=false;byId('pdClose').focus()}
+  function closePost(){byId('postDrawer').hidden=true;byId('postScrim').hidden=true}
+  byId('pdClose').addEventListener('click',closePost);byId('postScrim').addEventListener('click',closePost);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!byId('postDrawer').hidden)closePost();var chip=e.target.closest&&e.target.closest('[data-post]');if(chip&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPost(chip.dataset.post)}});
+  byId('pdBody').addEventListener('click',async function(e){var b=e.target.closest('[data-pd]');if(!b)return;var id=b.dataset.id,a=b.dataset.pd;
+    try{if(a==='edit'){closePost();editRule(id);return}
+      if(a==='toggle'){var on=b.dataset.on==='1';if(!confirm(on?'להפעיל את האוטומציה? מי שיגיב יקבל הודעה.':'להשהות את האוטומציה?'))return;await api('/api/automations/'+id,{method:'PATCH',body:JSON.stringify({enabled:on})});toast(on?'האוטומציה הופעלה':'האוטומציה הושהתה')}
+      if(a==='delrule'){if(!confirm('למחוק את האוטומציה? מי שיגיב לא יקבל יותר הודעה.'))return;await api('/api/automations/'+id,{method:'DELETE'});toast('האוטומציה נמחקה')}
+      if(a==='publish'){if(!confirm('לפרסם את הפוסט עכשיו באינסטגרם?'))return;await api('/api/posts/'+id+'/publish',{method:'POST',body:'{}'});toast('הפוסט נשלח לפרסום')}
+      if(a==='cancel'){if(!confirm('לבטל את התזמון? הפוסט לא יתפרסם.'))return;await api('/api/posts/'+id,{method:'DELETE'});toast('התזמון בוטל');closePost()}
+      var rules=await api('/api/automations');state.automations=rules.automations||[];renderRules();await loadPosts();if(!byId('postDrawer').hidden&&a!=='cancel')openPost(a==='publish'||a==='cancel'?id:(findPost(id)||{}).id||id)}catch(err){toast(err.message,true)}});
+  byId('dayDetail').addEventListener('click',function(e){if(e.target.closest('button,a'))return;var row=e.target.closest('.sched-row[data-post]');if(row)openPost(row.dataset.post)});
+
 
   async function scheduledAction(event){var pub=event.target.closest('[data-publish]');var cancel=event.target.closest('[data-cancel]');if(!pub&&!cancel)return;
     if(pub&&!confirm('לפרסם את הפוסט עכשיו באינסטגרם?'))return;if(cancel&&!confirm('לבטל את התזמון? הפוסט לא יתפרסם.'))return;
     try{if(pub){await api('/api/posts/'+pub.dataset.publish+'/publish',{method:'POST',body:'{}'});toast('הפוסט נשלח לפרסום')}else{await api('/api/posts/'+cancel.dataset.cancel,{method:'DELETE'});toast('התזמון בוטל')}loadPosts()}catch(error){toast(error.message,true)}}
-  byId('scheduledList').addEventListener('click',scheduledAction);
+  byId('scheduledList').addEventListener('click',function(e){if(e.target.closest('button,a')){scheduledAction(e);return}var row=e.target.closest('.sched-row[data-post]');if(row)openPost(row.dataset.post)});
 
   /* ---------- connections ---------- */
   function tile(label,value,note){return '<div class="stat"><span>'+escapeHtml(label)+'</span><b>'+escapeHtml(value)+'</b><small>'+escapeHtml(note||'')+'</small></div>'}
@@ -761,7 +802,7 @@ const JAVASCRIPT = String.raw`
   document.querySelectorAll('input[name="contentFilter"]').forEach(function(i){i.addEventListener('change',function(){state.contentFilter=i.value;state.page=0;renderMedia()})});
   byId('mediaPager').addEventListener('click',function(event){var b=event.target.closest('[data-page]');if(!b)return;state.page=Number(b.dataset.page);renderMedia()});
   byId('withAutomation').addEventListener('change',applyFlow);
-  byId('railCards').addEventListener('click',function(event){var card=event.target.closest('[data-edit-rule]');if(card)editRule(card.dataset.editRule)});
+  if(byId('railCards'))byId('railCards').addEventListener('click',function(event){var card=event.target.closest('[data-edit-rule]');if(card)editRule(card.dataset.editRule)});
   byId('rulesListAll').addEventListener('click',handleRuleAction);
   byId('resetButton').addEventListener('click',resetForm);
   byId('caption').addEventListener('input',function(){byId('captionCount').textContent=this.value.length.toLocaleString('he-IL')+' / 2,200'});

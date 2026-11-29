@@ -14,7 +14,6 @@ describe("admin interface", () => {
     expect(html).toContain('data-view="automation"');
     expect(html).toContain('data-view="post"');
     expect(html).toContain('data-view="scheduled"');
-    expect(html).toContain('id="railCards"');
     expect(html).toContain('id="withAutomation"');
     expect(html).toContain('id="summaryList"');
     expect(html).toContain('id="savePaused"');

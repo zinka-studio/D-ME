@@ -433,6 +433,14 @@ export async function handleZernioAdmin(request: Request, env: Env, url: URL): P
       return json({ automation: created[0] ? toRule(created[0]) : null, created: created.length }, 201);
     }
 
+    const toggleMatch = request.method === "PATCH" ? /^\/api\/automations\/([0-9a-f]{24})$/i.exec(url.pathname) : null;
+    if (toggleMatch) {
+      const input = await request.json() as { enabled?: unknown };
+      if (typeof input.enabled !== "boolean") return json({ error: "enabled must be true or false" }, 400);
+      const updated = await zernio<{ automation?: ZernioAutomation }>(env, `/comment-automations/${toggleMatch[1]}`, { method: "PATCH", body: JSON.stringify({ isActive: input.enabled }) });
+      return json({ automation: updated.automation ? toRule(updated.automation) : null });
+    }
+
     const deleteMatch = request.method === "DELETE" ? /^\/api\/automations\/([0-9a-f]{24})$/i.exec(url.pathname) : null;
     if (deleteMatch) {
       await zernio(env, `/comment-automations/${deleteMatch[1]}`, { method: "DELETE" });
