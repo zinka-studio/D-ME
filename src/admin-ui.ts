@@ -146,7 +146,7 @@ const HTML = `<!doctype html>
               <div class="when" id="whenFields">
                 <div class="quick" id="quickWhen"></div>
                 <div class="cal">
-                  <div class="cal-head"><button type="button" class="cal-nav" data-month="-1" aria-label="החודש הקודם">›</button><b id="calTitle"></b><button type="button" class="cal-nav" data-month="1" aria-label="החודש הבא">‹</button></div>
+                  <div class="cal-head"><button type="button" class="cal-nav" data-month="-1" aria-label="החודש הקודם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b id="calTitle"></b><button type="button" class="cal-nav" data-month="1" aria-label="החודש הבא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
                   <div class="cal-grid" id="calGrid" role="grid"></div>
                 </div>
                 <div class="clock" dir="ltr" role="group" aria-label="שעה, 24 שעות">
@@ -189,7 +189,7 @@ const HTML = `<!doctype html>
     <section class="view" id="scheduledView" hidden aria-label="פרסומים מתוזמנים">
       <div class="toolbar">
         <div class="seg" role="radiogroup" aria-label="תצוגה"><label><input type="radio" name="schedMode" value="calendar" checked><span>לוח שנה</span></label><label><input type="radio" name="schedMode" value="list"><span>רשימה</span></label></div>
-        <div class="month-nav" id="monthNav"><button type="button" class="cal-nav" data-mon="-1" aria-label="החודש הקודם">›</button><b id="monthTitle"></b><button type="button" class="cal-nav" data-mon="1" aria-label="החודש הבא">‹</button><button type="button" class="text-button" data-mon="0">היום</button></div>
+        <div class="month-nav" id="monthNav"><button type="button" class="cal-nav" data-mon="-1" aria-label="החודש הקודם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b id="monthTitle"></b><button type="button" class="cal-nav" data-mon="1" aria-label="החודש הבא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="text-button" data-mon="0">היום</button></div>
       </div>
       <div class="month" id="monthGrid" role="grid" aria-label="לוח פרסומים"></div>
       <div class="day-detail" id="dayDetail"></div>
@@ -414,7 +414,7 @@ input:focus-visible+.switch{outline:3px solid var(--cobalt);outline-offset:2px}
 .cal{padding:12px;background:var(--surface);border:var(--bw) solid var(--ink);border-radius:var(--r-inner)}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .cal-head b{font-size:var(--fs-sm)}
-.cal-nav{width:40px;height:40px;border:var(--bw) solid var(--ink);border-radius:var(--r-sm);background:var(--surface-2);font-size:var(--fs-lg);line-height:1}
+.cal-nav{display:grid;place-items:center;width:40px;height:40px;border:var(--bw) solid var(--ink);border-radius:var(--r-sm);background:var(--surface-2);font-size:var(--fs-lg);line-height:1}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal-grid .dow{color:var(--text-2);font-size:var(--fs-xs);padding:4px 0}
 .cal-grid button{height:40px;border:var(--bw) solid transparent;border-radius:var(--r-sm);font-size:var(--fs-xs);font-weight:500}
