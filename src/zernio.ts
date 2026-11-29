@@ -252,7 +252,7 @@ const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 interface ZernioPost {
   _id?: string; content?: string; status?: string; scheduledFor?: string; timezone?: string;
   mediaItems?: Array<{ type?: string; url?: string; thumbnail?: string }>;
-  platforms?: Array<{ platform?: string; status?: string; platformPostId?: string; platformPostUrl?: string; errorMessage?: string }>;
+  platforms?: Array<{ platform?: string; status?: string; platformPostId?: string; platformPostUrl?: string; errorMessage?: string; publishedAt?: string; scheduledFor?: string }>;
 }
 
 function toScheduledPost(post: ZernioPost) {
@@ -262,7 +262,7 @@ function toScheduledPost(post: ZernioPost) {
     id: post._id ?? "",
     caption: post.content ?? "",
     status: instagram?.status ?? post.status ?? "",
-    scheduledFor: post.scheduledFor ?? null,
+    scheduledFor: post.scheduledFor ?? instagram?.scheduledFor ?? instagram?.publishedAt ?? null,
     mediaCount: post.mediaItems?.length ?? 0,
     mediaType: first?.type ?? null,
     mediaUrl: first?.thumbnail ?? first?.url ?? null,
@@ -329,9 +329,13 @@ async function handlePosts(request: Request, env: Env, url: URL): Promise<Respon
 
   if (request.method === "GET" && url.pathname === "/api/posts") {
     const { accountId } = await resolveAccount(env);
-    const query = new URLSearchParams({ platform: "instagram", accountId, limit: "50", sortBy: "scheduled-asc" });
+    const query = new URLSearchParams({ platform: "instagram", accountId, limit: "200", sortBy: "scheduled-asc" });
     const status = url.searchParams.get("status");
     if (status && /^[a-z_]+$/.test(status)) query.set("status", status);
+    for (const key of ["fromDate", "toDate"]) {
+      const value = url.searchParams.get(key);
+      if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) query.set(key, value);
+    }
     const payload = await zernio<{ posts?: ZernioPost[] }>(env, `/posts?${query}`);
     return json({ posts: (payload.posts ?? []).map(toScheduledPost) });
   }

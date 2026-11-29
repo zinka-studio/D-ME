@@ -190,7 +190,14 @@ const HTML = `<!doctype html>
     </form>
 
     <section class="view" id="libraryView" hidden aria-label="האוטומציות שלי"><div class="rules-list" id="rulesListAll"></div></section>
-    <section class="view" id="scheduledView" hidden aria-label="פרסומים מתוזמנים"><div class="sched" id="scheduledList"></div></section>
+    <section class="view" id="scheduledView" hidden aria-label="פרסומים מתוזמנים">
+      <div class="toolbar">
+        <div class="seg" role="radiogroup" aria-label="תצוגה"><label><input type="radio" name="schedMode" value="calendar" checked><span>לוח שנה</span></label><label><input type="radio" name="schedMode" value="list"><span>רשימה</span></label></div>
+        <div class="month-nav" id="monthNav"><button type="button" class="cal-nav" data-mon="-1" aria-label="החודש הקודם">›</button><b id="monthTitle"></b><button type="button" class="cal-nav" data-mon="1" aria-label="החודש הבא">‹</button><button type="button" class="text-button" data-mon="0">היום</button></div>
+      </div>
+      <div class="month" id="monthGrid" role="grid" aria-label="לוח פרסומים"></div>
+      <div class="day-detail" id="dayDetail"></div>
+      <div class="sched" id="scheduledList" hidden></div></section>
     <section class="view" id="analyticsView" hidden aria-label="אנליטיקות">
       <div class="tiles-grid"><div class="stat"><span>תגובות שנקלטו</span><b id="analyticsComments">0</b></div><div class="stat"><span>הודעות שנשלחו</span><b id="analyticsMessages">0</b></div><div class="stat"><span>עברו את שער העוקבים</span><b id="analyticsFollowers">0</b></div><div class="stat"><span>אחוז המרה</span><b id="analyticsConversion">0%</b></div></div>
     </section>
@@ -459,6 +466,26 @@ input:focus-visible+.switch{outline:3px solid var(--cobalt);outline-offset:2px}
 .when-big{padding:8px 16px;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);background:var(--cobalt-soft);text-align:center}
 .when-big b{display:block;font-size:var(--fs-lg)}
 .when-big small{color:var(--text-2);font-size:var(--fs-xs)}
+.month-nav{display:flex;align-items:center;gap:10px}
+.month-nav b{min-width:160px;text-align:center;font-size:var(--fs-lg)}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.month .dow{padding:4px 0;color:var(--text-2);font-size:var(--fs-xs);text-align:center;font-weight:500}
+.mday{display:flex;flex-direction:column;gap:6px;min-height:150px;padding:10px;background:var(--surface);border:var(--bw) solid var(--ink);border-radius:var(--r-inner);text-align:right;cursor:pointer;min-width:0}
+.mday.out{opacity:.35}
+.mday.today{box-shadow:var(--shadow-sm);background:var(--cobalt-soft)}
+.mday.sel{outline:4px solid var(--cobalt);outline-offset:2px}
+.mday>b{font-size:var(--fs-sm)}
+.chip{display:flex;align-items:center;gap:6px;min-width:0;padding:4px 6px;border:var(--bw) solid var(--ink);border-radius:8px;background:var(--lemon);font-size:var(--fs-xs);line-height:1.2}
+.chip img,.chip i{flex:none;width:26px;height:26px;border-radius:5px;object-fit:cover;background:var(--surface-2);font-style:normal;display:grid;place-items:center}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.published{background:var(--ok-soft)}.chip.failed{background:var(--tomato-soft)}
+.chip.auto::after{content:"";flex:none;width:8px;height:8px;margin-inline-start:auto;border-radius:50%;background:var(--cobalt)}
+.more-chip{font-size:var(--fs-xs);color:var(--text-2)}
+.day-detail{display:grid;gap:12px}
+.day-detail h3{margin:8px 0 0;font-size:var(--fs-lg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:var(--fs-xs);color:var(--text-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border:var(--bw) solid var(--ink);border-radius:4px}
 .tiles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
 .stat{display:grid;gap:6px;padding:20px;background:var(--surface);border:var(--bw) solid var(--ink);border-radius:var(--r-card);box-shadow:var(--shadow)}
 .stat span,.stat small{color:var(--text-2);font-size:var(--fs-xs)}
@@ -510,7 +537,7 @@ main{margin:0;padding:16px 16px 40px}
 .sum-row{grid-template-columns:70px minmax(0,1fr) auto}
 .rule-row,.sched-row{grid-template-columns:64px minmax(0,1fr);padding:12px}.ai-grid{grid-template-columns:1fr}.copy-row{flex-wrap:wrap}
 .row-thumb{width:64px;height:64px}
-.row-actions{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
+.month{gap:3px}.mday{min-height:64px;padding:4px;gap:3px}.chip{padding:2px;font-size:0}.chip span{display:none}.chip img,.chip i{width:100%;height:22px}.month-nav b{min-width:100px}.row-actions{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
 .when-big{grid-column:1/-1}
 .toast{left:16px;right:16px;bottom:16px}
 }
@@ -649,15 +676,42 @@ const JAVASCRIPT = String.raw`
     try{await api('/api/automations/'+encodeURIComponent(del.dataset.delete),{method:'DELETE'});state.automations=state.automations.filter(function(r){return r.id!==del.dataset.delete});renderRules();toast('האוטומציה נמחקה')}catch(error){toast(error.message,true)}}
 
   /* ---------- scheduled posts ---------- */
-  function when(iso){if(!iso)return {date:'',left:''};var d=new Date(iso);var date=d.toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'})+' · '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});var days=Math.round((d-Date.now())/864e5);var left=d<Date.now()?'עבר המועד':days<1?'היום':days===1?'מחר':'בעוד '+days+' ימים';return {date:date,left:left}}
+  function when(iso){if(!iso)return {date:'',left:''};var d=new Date(iso);var date=d.toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric',timeZone:'Asia/Jerusalem'})+' · '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jerusalem'});var days=Math.round((d-Date.now())/864e5);var left=d<Date.now()?'עבר המועד':days<1?'היום':days===1?'מחר':'בעוד '+days+' ימים';return {date:date,left:left}}
+  function postRow(p){var rule=state.automations.find(function(r){return r.postId===p.id});var w=when(p.scheduledFor);var thumb=p.mediaUrl?(p.mediaType==='video'?'<video src="'+escapeHtml(p.mediaUrl)+'" muted preload="metadata"></video>':'<img src="'+escapeHtml(p.mediaUrl)+'" alt="" loading="lazy">'):'◷';
+      var kind=p.mediaCount>1?'קרוסלה, '+p.mediaCount+' פריטים':p.mediaType==='video'?'סרטון':'תמונה';var status=p.status==='failed'?'<span class="pill red">נכשל</span>':p.status==='published'?'<span class="pill ok">פורסם</span>':'<span class="pill lemon">ממתין</span>';var waiting=p.status!=='published'&&p.status!=='failed';
+      var row=document.createElement('article');row.className='sched-row';row.innerHTML='<span class="row-thumb">'+thumb+'</span><div class="row-copy"><h3>'+kind+'</h3><p>'+escapeHtml(text(p.caption,'בלי תיאור'))+'</p><div class="tags">'+status+(rule?'<span class="pill blue">עם אוטומציה: '+escapeHtml(ruleName(rule))+'</span>':'<span class="pill">בלי אוטומציה</span>')+(p.error?'<span class="pill red">'+escapeHtml(p.error).slice(0,80)+'</span>':'')+(p.platformPostUrl?'<a class="pill" href="'+escapeHtml(p.platformPostUrl)+'" target="_blank" rel="noopener">לפוסט באינסטגרם</a>':'')+'</div></div><div class="row-actions"><div class="when-big"><b>'+w.date+'</b><small>'+(waiting?w.left:'')+'</small></div>'+(waiting?'<button type="button" class="btn blue" data-publish="'+p.id+'">פרסום עכשיו</button><button type="button" class="btn" data-cancel="'+p.id+'">ביטול תזמון</button>':'')+'</div>';return row}
   function renderPosts(){var list=byId('scheduledList');byId('navScheduledCount').textContent=state.posts.length;list.innerHTML='';if(!state.posts.length){list.innerHTML='<div class="empty-rules">אין פרסומים מתוזמנים. יוצרים אחד ב"יצירת פוסט".</div>';return}
-    state.posts.forEach(function(p){var rule=state.automations.find(function(r){return r.postId===p.id});var w=when(p.scheduledFor);var thumb=p.mediaUrl?(p.mediaType==='video'?'<video src="'+escapeHtml(p.mediaUrl)+'" muted preload="metadata"></video>':'<img src="'+escapeHtml(p.mediaUrl)+'" alt="" loading="lazy">'):'◷';
-      var kind=p.mediaCount>1?'קרוסלה, '+p.mediaCount+' פריטים':p.mediaType==='video'?'סרטון':'תמונה';var status=p.status==='failed'?'<span class="pill red">נכשל</span>':'<span class="pill lemon">ממתין</span>';
-      var row=document.createElement('article');row.className='sched-row';row.innerHTML='<span class="row-thumb">'+thumb+'</span><div class="row-copy"><h3>'+kind+'</h3><p>'+escapeHtml(text(p.caption,'בלי תיאור'))+'</p><div class="tags">'+status+(rule?'<span class="pill blue">עם אוטומציה: '+escapeHtml(ruleName(rule))+'</span>':'<span class="pill">בלי אוטומציה</span>')+(p.error?'<span class="pill red">'+escapeHtml(p.error).slice(0,80)+'</span>':'')+'</div></div><div class="row-actions"><div class="when-big"><b>'+w.date+'</b><small>'+w.left+'</small></div><button type="button" class="btn blue" data-publish="'+p.id+'">פרסום עכשיו</button><button type="button" class="btn" data-cancel="'+p.id+'">ביטול תזמון</button></div>';list.appendChild(row)})}
-  async function loadPosts(){if(!state.token)return;try{var r=await api('/api/posts?status=scheduled');state.posts=r.posts||[];renderPosts()}catch(error){toast(error.message,true)}}
-  byId('scheduledList').addEventListener('click',async function(event){var pub=event.target.closest('[data-publish]');var cancel=event.target.closest('[data-cancel]');if(!pub&&!cancel)return;
+    state.posts.forEach(function(p){list.appendChild(postRow(p))})}
+  async function loadPosts(){if(!state.token)return;try{var r=await api('/api/posts?status=scheduled');state.posts=r.posts||[];renderPosts()}catch(error){toast(error.message,true)}loadCalendar()}
+  var calMonth=(function(){var t=israelToday();return {y:t.y,m:t.m}})();var calPosts=[];var calSel=null;
+  function ilDateKey(iso){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date(iso))}
+  function ilTime(iso){return new Date(iso).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jerusalem'})}
+  function pad2(n){return String(n).padStart(2,'0')}
+  async function loadCalendar(){if(!state.token)return;var y=calMonth.y,m=calMonth.m;var from=new Date(Date.UTC(y,m,1-7)),to=new Date(Date.UTC(y,m+1,7));var f=function(d){return d.toISOString().slice(0,10)};
+    try{var r=await api('/api/posts?fromDate='+f(from)+'&toDate='+f(to));calPosts=(r.posts||[]).filter(function(p){return p.scheduledFor&&p.status!=='cancelled'&&p.status!=='draft'});renderCalendar()}catch(error){toast(error.message,true)}}
+  function chipHtml(p){var rule=state.automations.find(function(r){return r.postId===p.id});var st=p.status==='failed'?'failed':p.status==='published'?'published':'';var img=p.mediaUrl&&p.mediaType!=='video'?'<img src="'+escapeHtml(p.mediaUrl)+'" alt="">':'<i>'+(p.mediaType==='video'?'▶':'◷')+'</i>';
+    return '<span class="chip '+st+(rule?' auto':'')+'" title="'+escapeHtml(text(p.caption,'פוסט').slice(0,80))+'">'+img+'<span>'+ilTime(p.scheduledFor)+' '+escapeHtml(text(p.caption,'פוסט').slice(0,24))+'</span></span>'}
+  function renderCalendar(){var y=calMonth.y,m=calMonth.m;byId('monthTitle').textContent=new Date(Date.UTC(y,m,1)).toLocaleDateString('he-IL',{month:'long',year:'numeric',timeZone:'UTC'});
+    var byDay={};calPosts.forEach(function(p){var k=ilDateKey(p.scheduledFor);(byDay[k]=byDay[k]||[]).push(p)});
+    var first=new Date(Date.UTC(y,m,1));var start=new Date(Date.UTC(y,m,1-first.getUTCDay()));var t=israelToday();var todayKey=t.y+'-'+pad2(t.m+1)+'-'+pad2(t.d);
+    var cells=['א','ב','ג','ד','ה','ו','ש'].map(function(d){return '<span class="dow">'+d+'</span>'});
+    for(var i=0;i<42;i++){var d=new Date(start.getTime()+i*864e5);var key=d.toISOString().slice(0,10);var list=(byDay[key]||[]).sort(function(a,b){return a.scheduledFor.localeCompare(b.scheduledFor)});
+      var cls='mday'+(d.getUTCMonth()!==m?' out':'')+(key===todayKey?' today':'')+(key===calSel?' sel':'');
+      cells.push('<button type="button" class="'+cls+'" data-day="'+key+'" aria-label="'+d.getUTCDate()+' '+(list.length?list.length+' פרסומים':'אין פרסומים')+'"><b>'+d.getUTCDate()+'</b>'+list.slice(0,3).map(chipHtml).join('')+(list.length>3?'<span class="more-chip">ועוד '+(list.length-3)+'</span>':'')+'</button>')}
+    byId('monthGrid').innerHTML=cells.join('');renderDay(byDay)}
+  function renderDay(byDay){var box=byId('dayDetail');if(!calSel){box.innerHTML='<div class="legend"><span><i style="background:var(--lemon)"></i>מתוזמן</span><span><i style="background:var(--ok-soft)"></i>פורסם</span><span><i style="background:var(--tomato-soft)"></i>נכשל</span><span><i style="background:var(--cobalt);border-radius:50%"></i>עם אוטומציה</span><span>לחיצה על יום מציגה את הפרטים</span></div>';return}
+    var list=(byDay[calSel]||[]);var title=new Date(calSel+'T12:00:00Z').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});box.innerHTML='<h3>'+title+'</h3>';
+    if(!list.length){box.innerHTML+='<div class="empty-rules">אין פרסומים ביום הזה. יוצרים אחד ב"יצירת פוסט".</div>';return}
+    var wrap=document.createElement('div');wrap.className='sched';list.forEach(function(p){wrap.appendChild(postRow(p))});box.appendChild(wrap)}
+  byId('monthGrid').addEventListener('click',function(e){var b=e.target.closest('[data-day]');if(!b)return;calSel=calSel===b.dataset.day?null:b.dataset.day;renderCalendar()});
+  byId('monthNav').addEventListener('click',function(e){var b=e.target.closest('[data-mon]');if(!b)return;var n=Number(b.dataset.mon);if(n===0){var t=israelToday();calMonth={y:t.y,m:t.m}}else{var x=new Date(Date.UTC(calMonth.y,calMonth.m+n,1));calMonth={y:x.getUTCFullYear(),m:x.getUTCMonth()}}calSel=null;loadCalendar()});
+  document.querySelectorAll('input[name="schedMode"]').forEach(function(i){i.addEventListener('change',function(){var cal=i.value==='calendar'&&i.checked;if(!i.checked)return;byId('monthGrid').hidden=!cal;byId('dayDetail').hidden=!cal;byId('monthNav').hidden=!cal;byId('scheduledList').hidden=cal;if(cal)loadCalendar()})});
+  byId('dayDetail').addEventListener('click',function(e){scheduledAction(e)});
+
+  async function scheduledAction(event){var pub=event.target.closest('[data-publish]');var cancel=event.target.closest('[data-cancel]');if(!pub&&!cancel)return;
     if(pub&&!confirm('לפרסם את הפוסט עכשיו באינסטגרם?'))return;if(cancel&&!confirm('לבטל את התזמון? הפוסט לא יתפרסם.'))return;
-    try{if(pub){await api('/api/posts/'+pub.dataset.publish+'/publish',{method:'POST',body:'{}'});toast('הפוסט נשלח לפרסום')}else{await api('/api/posts/'+cancel.dataset.cancel,{method:'DELETE'});toast('התזמון בוטל')}loadPosts()}catch(error){toast(error.message,true)}});
+    try{if(pub){await api('/api/posts/'+pub.dataset.publish+'/publish',{method:'POST',body:'{}'});toast('הפוסט נשלח לפרסום')}else{await api('/api/posts/'+cancel.dataset.cancel,{method:'DELETE'});toast('התזמון בוטל')}loadPosts()}catch(error){toast(error.message,true)}}
+  byId('scheduledList').addEventListener('click',scheduledAction);
 
   /* ---------- connections ---------- */
   function tile(label,value,note){return '<div class="stat"><span>'+escapeHtml(label)+'</span><b>'+escapeHtml(value)+'</b><small>'+escapeHtml(note||'')+'</small></div>'}
