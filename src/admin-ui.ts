@@ -15,6 +15,7 @@ const ICONS = {
   plug: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/>',
   send: '<path d="M21 3L3 9.5l7.5 3L13 21z"/><path d="M21 3l-10.5 9.5"/>',
 };
 
@@ -57,6 +58,7 @@ const HTML = `<!doctype html>
       <button class="nav-tab" data-view="scheduled" type="button">${icon("calendar")}<span>פרסומים מתוזמנים</span><b class="count" id="navScheduledCount">0</b></button>
       <button class="nav-tab" data-view="analytics" type="button">${icon("chart")}<span>אנליטיקות</span></button>
       <button class="nav-tab" data-view="connections" type="button">${icon("plug")}<span>חיבורים ושימוש</span></button>
+      <button class="nav-tab" data-view="ai" type="button">${icon("spark")}<span>חיבור ל-Claude ו-GPT</span></button>
     </nav>
     <section class="rail-summary" aria-labelledby="railSummaryTitle">
       <h3 id="railSummaryTitle">רצות עכשיו</h3>
@@ -191,6 +193,29 @@ const HTML = `<!doctype html>
     <section class="view" id="scheduledView" hidden aria-label="פרסומים מתוזמנים"><div class="sched" id="scheduledList"></div></section>
     <section class="view" id="analyticsView" hidden aria-label="אנליטיקות">
       <div class="tiles-grid"><div class="stat"><span>תגובות שנקלטו</span><b id="analyticsComments">0</b></div><div class="stat"><span>הודעות שנשלחו</span><b id="analyticsMessages">0</b></div><div class="stat"><span>עברו את שער העוקבים</span><b id="analyticsFollowers">0</b></div><div class="stat"><span>אחוז המרה</span><b id="analyticsConversion">0%</b></div></div>
+    </section>
+    <section class="view" id="aiView" hidden aria-label="חיבור ל-Claude ו-GPT">
+      <div class="ai-intro stat"><b>ניהול מתוך Claude או ChatGPT</b><span>מחברים פעם אחת את Zernio, ואז כותבים בשפה רגילה: לתזמן פוסט עם תיאור, לינק ושער עוקבים, לערוך, למחוק או לבדוק מספרים. כל שינוי מופיע מיד גם כאן בדשבורד. ההתחברות היא עם חשבון Zernio, בלי מפתח.</span>
+        <div class="copy-row"><code dir="ltr">https://mcp.zernio.com/mcp</code><button type="button" class="btn" data-copy="https://mcp.zernio.com/mcp">העתקה</button></div></div>
+      <div class="tiles-grid ai-grid">
+        <div class="stat ai-card"><b>Claude</b><span>באתר, באפליקציה ובמחשב</span>
+          <ol><li>לוחצים על הכפתור. Claude נפתח עם Zernio כבר ממולא.</li><li>לוחצים Add, ואז Authorize ב-Zernio.</li><li>פותחים שיחה חדשה.</li></ol>
+          <a class="btn blue" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Zernio&amp;connectorUrl=https%3A%2F%2Fmcp.zernio.com%2Fmcp" target="_blank" rel="noopener">חיבור ל-Claude ←</a></div>
+        <div class="stat ai-card"><b>ChatGPT</b><span>באתר ובאפליקציה למחשב</span>
+          <ol><li>בתפריט הצד של ChatGPT פותחים Plugins.</li><li>מחפשים Zernio ופותחים.</li><li>מתחברים עם חשבון Zernio ומאשרים.</li></ol>
+          <a class="btn blue" href="https://chatgpt.com/" target="_blank" rel="noopener">פתיחת ChatGPT ←</a></div>
+        <div class="stat ai-card"><b>Claude Code</b><span>בטרמינל</span>
+          <ol><li>מריצים את הפקודה.</li><li>אחרי זה <code dir="ltr">/mcp</code> ומתחברים.</li></ol>
+          <div class="copy-row"><code dir="ltr">claude mcp add --transport http zernio https://mcp.zernio.com/mcp</code><button type="button" class="btn" data-copy="claude mcp add --transport http zernio https://mcp.zernio.com/mcp">העתקה</button></div></div>
+      </div>
+      <div class="stat"><b>מה אפשר לכתוב אחרי החיבור</b>
+        <ul class="ai-examples">
+          <li data-copy="תזמן פוסט ליום ראשון ב-10:00 עם הסרטון הזה, עם התיאור: ... ומי שמגיב &quot;מדריך&quot; יקבל את הלינק https://... רק אם הוא עוקב. תציג לי את הפרטים לפני שאתה מתזמן.">תזמן פוסט ליום ראשון ב-10:00 עם הסרטון הזה, ומי שמגיב "מדריך" יקבל את הלינק, רק לעוקבים</li>
+          <li data-copy="אילו פוסטים מתוזמנים יש לי השבוע? תציג תאריך, תיאור ואיזו אוטומציה מחוברת לכל אחד.">אילו פוסטים מתוזמנים יש לי השבוע?</li>
+          <li data-copy="תעביר את הפוסט המתוזמן של יום ראשון ליום שני ב-18:00 ותשנה בתיאור את ... תציג לי לפני שאתה משנה.">תעביר את הפוסט של יום ראשון ליום שני ב-18:00</li>
+          <li data-copy="כמה אנשים הגיבו וכמה קיבלו את הלינק באוטומציה של &quot;לינק&quot;?">כמה אנשים קיבלו את הלינק באוטומציה של "לינק"?</li>
+          <li data-copy="תשהה את האוטומציה של &quot;לינק&quot;.">תשהה את האוטומציה של "לינק"</li>
+        </ul><small>לחיצה על דוגמה מעתיקה אותה. Claude ו-ChatGPT מציגים פרטים לפני פעולה שמשפיעה על החשבון, וכדאי לבקש את זה במפורש.</small></div>
     </section>
     <section class="view" id="connectionsView" hidden aria-label="חיבורים ושימוש">
       <div class="tiles-grid" id="providerList"></div>
@@ -438,6 +463,18 @@ input:focus-visible+.switch{outline:3px solid var(--cobalt);outline-offset:2px}
 .stat{display:grid;gap:6px;padding:20px;background:var(--surface);border:var(--bw) solid var(--ink);border-radius:var(--r-card);box-shadow:var(--shadow)}
 .stat span,.stat small{color:var(--text-2);font-size:var(--fs-xs)}
 .stat b{font-size:var(--fs-kpi);line-height:1.1;font-variant-numeric:tabular-nums}
+.ai-intro{gap:12px}
+.ai-intro b,.ai-card b,.view .stat>b:first-child{font-size:var(--fs-lg)}
+.ai-intro span,.ai-card>span{font-size:var(--fs-sm)}
+.ai-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ai-card{align-content:start;gap:10px}
+.ai-card ol,.ai-examples{margin:0;padding-inline-start:1.3em;display:grid;gap:6px;font-size:var(--fs-sm)}
+.ai-card .btn{justify-self:start;text-decoration:none}
+.copy-row{display:flex;align-items:center;gap:10px;min-width:0}
+.copy-row code{flex:1;min-width:0;padding:12px 14px;border:var(--bw) solid var(--ink);border-radius:var(--r-sm);background:#fff;font-size:var(--fs-xs);overflow-x:auto;white-space:nowrap}
+.ai-examples li{padding:10px 14px;border:var(--bw) solid var(--ink);border-radius:var(--r-sm);background:#fff;cursor:pointer;list-style:none}
+.ai-examples{padding:0}
+.ai-examples li:hover{background:var(--lemon)}
 .empty-rules{padding:28px;border:var(--bw) dashed var(--ink);border-radius:var(--r-card);color:var(--text-2);text-align:center}
 .toast{position:fixed;left:24px;bottom:24px;z-index:50;max-width:520px;padding:14px 18px;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);box-shadow:var(--shadow-sm);background:var(--ink);color:#fff;font-size:var(--fs-sm);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.visible{opacity:1;transform:none}
@@ -471,7 +508,7 @@ main{margin:0;padding:16px 16px 40px}
 .field-grid{grid-template-columns:1fr}
 .actions{grid-template-columns:1fr}
 .sum-row{grid-template-columns:70px minmax(0,1fr) auto}
-.rule-row,.sched-row{grid-template-columns:64px minmax(0,1fr);padding:12px}
+.rule-row,.sched-row{grid-template-columns:64px minmax(0,1fr);padding:12px}.ai-grid{grid-template-columns:1fr}.copy-row{flex-wrap:wrap}
 .row-thumb{width:64px;height:64px}
 .row-actions{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
 .when-big{grid-column:1/-1}
@@ -509,7 +546,7 @@ const JAVASCRIPT = String.raw`
     byId('publishBox').hidden=!post;byId('publishButton').hidden=!post;byId('ruleActions').hidden=post;
     numberSteps();updateHero();updatePreview()}
   function showView(view){state.view=view;var builder=view==='automation'||view==='post';form.hidden=!builder;
-    byId('libraryView').hidden=view!=='library';byId('scheduledView').hidden=view!=='scheduled';byId('analyticsView').hidden=view!=='analytics';byId('connectionsView').hidden=view!=='connections';
+    byId('libraryView').hidden=view!=='library';byId('scheduledView').hidden=view!=='scheduled';byId('analyticsView').hidden=view!=='analytics';byId('connectionsView').hidden=view!=='connections';byId('aiView').hidden=view!=='ai';
     document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.toggle('active',t.dataset.view===view)});
     if(builder){applyFlow();var first=visiblePanels()[0];if(!document.querySelector('.panel.open:not([hidden])'))setOpenPanel(first)}
     if(view==='scheduled')loadPosts();if(view==='connections')loadStatus();window.scrollTo({top:0})}
@@ -663,6 +700,7 @@ const JAVASCRIPT = String.raw`
     var what=payload.when==='now'?'לפרסם עכשיו באינסטגרם':'לתזמן ל-'+when(payload.scheduledFor).date;if(!confirm(what+'?'+(payload.automation?' האוטומציה תידלק כשהפוסט עולה.':'')))return;
     byId('publishButton').disabled=true;try{var r=await api('/api/posts',{method:'POST',body:JSON.stringify(payload)});toast(payload.when==='now'?'הפוסט נשלח לפרסום':'הפוסט תוזמן');if(r.automationError)toast('הפוסט נוצר, אבל האוטומציה לא: '+r.automationError,true);var rules=await api('/api/automations');state.automations=rules.automations||[];renderRules();resetForm();showView('scheduled')}finally{byId('publishButton').disabled=false}}
 
+  byId('aiView').addEventListener('click',function(event){var el=event.target.closest('[data-copy]');if(!el)return;var value=el.dataset.copy;var done=function(){toast('הועתק')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(value).then(done,function(){toast('לא הצלחתי להעתיק, אפשר לסמן ולהעתיק ידנית',true)});else toast('לא הצלחתי להעתיק, אפשר לסמן ולהעתיק ידנית',true)});
   /* ---------- wiring ---------- */
   document.querySelectorAll('.nav-tab').forEach(function(tab){tab.addEventListener('click',function(){if((tab.dataset.view==='automation'||tab.dataset.view==='post')&&state.view!==tab.dataset.view){state.editing=null;byId('withAutomation').checked=false;setOpenPanel(null)}showView(tab.dataset.view)})});
   byId('mediaGrid').addEventListener('click',function(event){if(event.target.closest('[data-create-post]')){event.preventDefault();state.editing=null;byId('withAutomation').checked=true;setOpenPanel(null);showView('post');return}var card=event.target.closest('[data-media-id]');if(!card)return;event.preventDefault();selectMedia(card.dataset.mediaId)});
