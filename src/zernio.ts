@@ -369,6 +369,23 @@ async function handlePosts(request: Request, env: Env, url: URL): Promise<Respon
     const result = await zernio<{ post?: ZernioPost }>(env, `/posts/${action[1]}`, { method: "PUT", body: JSON.stringify({ publishNow: true }) });
     return json({ post: result.post ? toScheduledPost(result.post) : null });
   }
+  if (action && request.method === "PATCH" && !action[2]) {
+    const input = await request.json() as { caption?: unknown; scheduledFor?: unknown };
+    const body: Record<string, unknown> = {};
+    if (typeof input.caption === "string") {
+      if (input.caption.length > 2_200) return json({ error: "The caption is longer than Instagram allows (2,200 characters)" }, 400);
+      body.content = input.caption.trim();
+    }
+    if (typeof input.scheduledFor === "string") {
+      const when = new Date(input.scheduledFor);
+      if (Number.isNaN(when.getTime()) || when.getTime() < Date.now() + 60_000) return json({ error: "The scheduled time has to be in the future" }, 400);
+      body.scheduledFor = when.toISOString();
+      body.timezone = "Asia/Jerusalem";
+    }
+    if (!Object.keys(body).length) return json({ error: "Nothing to update" }, 400);
+    const result = await zernio<{ post?: ZernioPost }>(env, `/posts/${action[1]}`, { method: "PUT", body: JSON.stringify(body) });
+    return json({ post: result.post ? toScheduledPost(result.post) : null });
+  }
   if (action && request.method === "DELETE" && !action[2]) {
     await zernio(env, `/posts/${action[1]}`, { method: "DELETE" });
     return json({ deleted: true });
@@ -421,6 +438,13 @@ export async function handleZernioAdmin(request: Request, env: Env, url: URL): P
         const updated = await zernio<{ automation?: ZernioAutomation }>(env, `/comment-automations/${existingId}`, { method: "PATCH", body: JSON.stringify(patch) });
         return json({ automation: updated.automation ? toRule(updated.automation) : null }, 200);
       }
+      if (typeof (input as { postId?: unknown }).postId === "string" && /^[0-9a-f]{24}$/i.test((input as { postId: string }).postId)) {
+        const result = await zernio<{ automation?: ZernioAutomation }>(env, "/comment-automations", {
+          method: "POST",
+          body: JSON.stringify({ ...body, trigger: "comment", profileId, accountId, name: `D-ME ${label}`, postId: (input as { postId: string }).postId }),
+        });
+        return json({ automation: result.automation ? toRule(result.automation) : null, created: 1 }, 201);
+      }
       const targets: Array<string | null> = specific.length ? specific : [null];
       const created: ZernioAutomation[] = [];
       for (const postId of targets) {
@@ -435,9 +459,11 @@ export async function handleZernioAdmin(request: Request, env: Env, url: URL): P
 
     const toggleMatch = request.method === "PATCH" ? /^\/api\/automations\/([0-9a-f]{24})$/i.exec(url.pathname) : null;
     if (toggleMatch) {
-      const input = await request.json() as { enabled?: unknown };
-      if (typeof input.enabled !== "boolean") return json({ error: "enabled must be true or false" }, 400);
-      const updated = await zernio<{ automation?: ZernioAutomation }>(env, `/comment-automations/${toggleMatch[1]}`, { method: "PATCH", body: JSON.stringify({ isActive: input.enabled }) });
+      const input = await request.json() as RuleInput & { enabled?: unknown };
+      const full = Array.isArray(input.keywords) || input.anyComment === true;
+      if (!full && typeof input.enabled !== "boolean") return json({ error: "enabled must be true or false" }, 400);
+      const patch = full ? (() => { const body: Record<string, unknown> = { ...toZernioBody(input) }; if (typeof input.enabled !== "boolean") delete body.isActive; return body; })() : { isActive: input.enabled };
+      const updated = await zernio<{ automation?: ZernioAutomation }>(env, `/comment-automations/${toggleMatch[1]}`, { method: "PATCH", body: JSON.stringify(patch) });
       return json({ automation: updated.automation ? toRule(updated.automation) : null });
     }
 
