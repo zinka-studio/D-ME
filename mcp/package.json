@@ -1,0 +1,18 @@
+{
+  "name": "d-me-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server (stdio) that lets Claude manage D-ME automations and scheduled posts through the D-ME Worker API.",
+  "type": "module",
+  "bin": { "d-me-mcp": "./server.mjs" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "license": "MIT"
+}
