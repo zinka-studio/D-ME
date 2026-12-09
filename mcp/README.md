@@ -1,6 +1,8 @@
-# D-ME MCP
+# גנטי MCP (מודול D-ME)
 
 שרת MCP שמאפשר ל-Claude לנהל את D-ME ישירות: לראות אוטומציות, ליצור אותן, לעדכן, להשהות ולמחוק, לראות פוסטים, ולתזמן פוסט עם אוטומציה.
+
+גנטי הוא השם של כל המערכת, ו-D-ME (אוטומציות תגובה להודעה ופרסום פוסטים) הוא המודול שבתוכה. שרת ה-MCP נרשם בשם `ganti`, וכלי המודול הזה נושאים את הקידומת `dme_`. שמות משתני הסביבה נשארים `DME_URL` ו-`DME_ADMIN_TOKEN`.
 
 ## איך זה עובד
 
@@ -25,7 +27,7 @@ npm ci
 ### Claude Code
 
 ```bash
-claude mcp add d-me \
+claude mcp add ganti \
   --env DME_URL=https://d-me.<שם>.workers.dev \
   --env DME_ADMIN_TOKEN=<הסיסמה> \
   -- node /הנתיב/המלא/אל/D-ME/mcp/server.mjs
@@ -38,7 +40,7 @@ claude mcp add d-me \
 ```json
 {
   "mcpServers": {
-    "d-me": {
+    "ganti": {
       "command": "node",
       "args": ["/הנתיב/המלא/אל/D-ME/mcp/server.mjs"],
       "env": {

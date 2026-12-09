@@ -13,6 +13,6 @@ try {
   process.exit(1);
 }
 
-const server = new McpServer({ name: "d-me", version: "1.0.0" });
+const server = new McpServer({ name: "ganti", version: "1.0.0" });
 registerTools(server, createClient(config));
 await server.connect(new StdioServerTransport());
