@@ -266,6 +266,11 @@ function toScheduledPost(post: ZernioPost) {
     mediaCount: post.mediaItems?.length ?? 0,
     mediaType: first?.type ?? null,
     mediaUrl: first?.thumbnail ?? first?.url ?? null,
+    media: (post.mediaItems ?? []).filter((item) => typeof item.url === "string" && item.url).map((item) => ({
+      type: item.type === "video" ? "video" : "image",
+      url: item.url as string,
+      thumbnail: item.thumbnail ?? null,
+    })),
     platformPostUrl: instagram?.platformPostUrl ?? null,
     error: instagram?.errorMessage ?? null,
   };
@@ -354,7 +359,7 @@ async function handlePosts(request: Request, env: Env, url: URL): Promise<Respon
       try {
         const result = await zernio<{ automation?: ZernioAutomation }>(env, "/comment-automations", {
           method: "POST",
-          body: JSON.stringify({ ...automationBody, trigger: "comment", profileId, accountId, name: `D-ME ${automationBody.keywords.slice(0, 2).join(", ") || "כל תגובה"}`, ...(live ? { platformPostId: live } : { postId: post._id }) }),
+          body: JSON.stringify({ ...automationBody, trigger: "comment", profileId, accountId, name: `Ganti ${automationBody.keywords.slice(0, 2).join(", ") || "כל תגובה"}`, ...(live ? { platformPostId: live } : { postId: post._id }) }),
         });
         automation = result.automation ?? null;
       } catch (error) {
@@ -393,6 +398,111 @@ async function handlePosts(request: Request, env: Env, url: URL): Promise<Respon
   return null;
 }
 
+
+/* ---------- analytics: per-post numbers at fixed ages after publishing ---------- */
+
+export const ANALYTICS_WINDOWS = [
+  { key: "h1", hours: 1 },
+  { key: "h5", hours: 5 },
+  { key: "d1", hours: 24 },
+  { key: "w1", hours: 168 },
+] as const;
+
+export interface PostSample { syncedAt: string; views?: number | null; likes?: number | null; comments?: number | null; shares?: number | null; saves?: number | null }
+
+interface ZernioAnalyticsPost {
+  _id?: string; latePostId?: string; content?: string; publishedAt?: string; status?: string;
+  mediaType?: string; mediaProductType?: string; thumbnailUrl?: string; platformPostUrl?: string; isExternal?: boolean;
+  analytics?: Record<string, unknown>;
+}
+
+const n = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+
+function sampleNumbers(sample: PostSample) {
+  const views = n(sample.views), likes = n(sample.likes), comments = n(sample.comments), shares = n(sample.shares), saves = n(sample.saves);
+  return { views, likes, comments, shares, saves, interactions: likes + comments + shares + saves };
+}
+
+/**
+ * For each window (1h, 5h, 1 day, 1 week after publishing) take the sync reading closest to that age.
+ * Zernio syncs Instagram every few hours, so the reading's real age is returned too and the UI shows it.
+ * A window that has not been reached yet, or has no reading within half its length, stays null.
+ */
+export function windowsFromSamples(publishedAt: string, samples: PostSample[], now = Date.now()) {
+  const start = new Date(publishedAt).getTime();
+  const out: Record<string, (ReturnType<typeof sampleNumbers> & { ageMinutes: number }) | null> = {};
+  for (const window of ANALYTICS_WINDOWS) {
+    const target = window.hours * 3_600_000;
+    if (!Number.isFinite(start) || now - start < target * 0.75) { out[window.key] = null; continue; }
+    let best: PostSample | null = null;
+    let bestGap = Infinity;
+    for (const sample of samples) {
+      const age = new Date(sample.syncedAt).getTime() - start;
+      if (!Number.isFinite(age) || age < 0) continue;
+      const gap = Math.abs(age - target);
+      if (gap < bestGap) { best = sample; bestGap = gap; }
+    }
+    out[window.key] = best && bestGap <= Math.max(target * 0.5, 45 * 60_000)
+      ? { ...sampleNumbers(best), ageMinutes: Math.round((new Date(best.syncedAt).getTime() - start) / 60_000) }
+      : null;
+  }
+  return out;
+}
+
+function postKind(post: ZernioAnalyticsPost): "reel" | "carousel" | "image" | "story" | "video" {
+  const product = String(post.mediaProductType ?? "").toUpperCase();
+  if (product === "STORY") return "story";
+  if (product === "REELS") return "reel";
+  const type = String(post.mediaType ?? "").toLowerCase();
+  if (type.includes("carousel")) return "carousel";
+  if (type.includes("video")) return "video";
+  return "image";
+}
+
+async function readAnalytics(env: Env, days: number) {
+  const { accountId } = await resolveAccount(env);
+  const from = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const posts: ZernioAnalyticsPost[] = [];
+  for (let page = 1; page <= 5; page += 1) {
+    const query = new URLSearchParams({ platform: "instagram", accountId, fromDate: from, limit: "40", page: String(page), sortBy: "date", order: "desc" });
+    const payload = await zernio<{ posts?: ZernioAnalyticsPost[]; pagination?: { pages?: number } }>(env, `/analytics?${query}`);
+    posts.push(...(payload.posts ?? []));
+    if (!payload.pagination?.pages || page >= payload.pagination.pages) break;
+  }
+  const published = posts.filter((post) => post.publishedAt && (post.status ?? "published") === "published");
+  const results = [];
+  for (let i = 0; i < published.length; i += 6) {
+    const batch = published.slice(i, i + 6);
+    results.push(...await Promise.all(batch.map(async (post) => {
+      const id = post.latePostId ?? post._id ?? "";
+      let samples: PostSample[] = [];
+      try {
+        const payload = await zernio<{ samples?: PostSample[] }>(env, `/analytics/samples?postId=${encodeURIComponent(id)}&limit=500`);
+        samples = payload.samples ?? [];
+      } catch { samples = []; }
+      const a = post.analytics ?? {};
+      return {
+        id,
+        caption: post.content ?? "",
+        publishedAt: post.publishedAt as string,
+        kind: postKind(post),
+        thumbnailUrl: post.thumbnailUrl ?? null,
+        url: post.platformPostUrl ?? null,
+        totals: {
+          reach: n(a.reach), views: n(a.views), likes: n(a.likes), comments: n(a.comments), shares: n(a.shares), saves: n(a.saves),
+          interactions: n(a.likes) + n(a.comments) + n(a.shares) + n(a.saves),
+          profileViews: n(a.profileViews), follows: n(a.follows), websiteClicks: n(a.websiteClicks),
+          avgWatchSeconds: Math.round(n(a.igReelsAvgWatchTime) / 100) / 10, engagementRate: n(a.engagementRate),
+          updatedAt: typeof a.lastUpdated === "string" ? a.lastUpdated : null,
+        },
+        windows: windowsFromSamples(post.publishedAt as string, samples),
+        samples: samples.length,
+      };
+    })));
+  }
+  return { posts: results, days, generatedAt: new Date().toISOString() };
+}
+
 export async function handleZernioAdmin(request: Request, env: Env, url: URL): Promise<Response> {
   if (!await isAuthorized(request, env)) return json({ error: "Unauthorized" }, 401);
   if (!zernioEnabled(env)) return json({ error: "ZERNIO_API_KEY is not set on this Worker. Run: npm run setup -- --apply" }, 503);
@@ -406,6 +516,11 @@ export async function handleZernioAdmin(request: Request, env: Env, url: URL): P
     }
 
     if (request.method === "GET" && url.pathname === "/api/status") return json(await readStatus(env));
+
+    if (request.method === "GET" && url.pathname === "/api/analytics") {
+      const days = Math.min(Math.max(Number(url.searchParams.get("days")) || 30, 1), 90);
+      return json(await readAnalytics(env, days));
+    }
 
     if (request.method === "GET" && url.pathname === "/api/automations") {
       const { profileId } = await resolveAccount(env);
@@ -434,14 +549,14 @@ export async function handleZernioAdmin(request: Request, env: Env, url: URL): P
       const label = body.keywords.slice(0, 2).join(", ") || "כל תגובה";
 
       if (existingId) {
-        const patch = { ...body, ...(specific.length ? { platformPostId: specific[0] } : {}), name: `D-ME ${label}` };
+        const patch = { ...body, ...(specific.length ? { platformPostId: specific[0] } : {}), name: `Ganti ${label}` };
         const updated = await zernio<{ automation?: ZernioAutomation }>(env, `/comment-automations/${existingId}`, { method: "PATCH", body: JSON.stringify(patch) });
         return json({ automation: updated.automation ? toRule(updated.automation) : null }, 200);
       }
       if (typeof (input as { postId?: unknown }).postId === "string" && /^[0-9a-f]{24}$/i.test((input as { postId: string }).postId)) {
         const result = await zernio<{ automation?: ZernioAutomation }>(env, "/comment-automations", {
           method: "POST",
-          body: JSON.stringify({ ...body, trigger: "comment", profileId, accountId, name: `D-ME ${label}`, postId: (input as { postId: string }).postId }),
+          body: JSON.stringify({ ...body, trigger: "comment", profileId, accountId, name: `Ganti ${label}`, postId: (input as { postId: string }).postId }),
         });
         return json({ automation: result.automation ? toRule(result.automation) : null, created: 1 }, 201);
       }
@@ -450,7 +565,7 @@ export async function handleZernioAdmin(request: Request, env: Env, url: URL): P
       for (const postId of targets) {
         const result = await zernio<{ automation?: ZernioAutomation }>(env, "/comment-automations", {
           method: "POST",
-          body: JSON.stringify({ ...body, profileId, accountId, name: `D-ME ${label}`, ...(postId ? { platformPostId: postId } : {}) }),
+          body: JSON.stringify({ ...body, profileId, accountId, name: `Ganti ${label}`, ...(postId ? { platformPostId: postId } : {}) }),
         });
         if (result.automation) created.push(result.automation);
       }

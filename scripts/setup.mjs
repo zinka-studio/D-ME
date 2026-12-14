@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// D-ME setup: checks your Zernio key, then deploys the dashboard Worker to the Cloudflare account
+// Ganti setup: checks your Zernio key, then deploys the dashboard Worker to the Cloudflare account
 // that wrangler is logged in to. Zernio holds the Instagram connection and runs the automations.
 //
 //   node scripts/setup.mjs            plan only, nothing is changed
@@ -112,7 +112,7 @@ async function main() {
   const workerName = args.name ?? "d-me";
   if (!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(workerName)) throw new Error("--name must be lowercase letters, digits and hyphens.");
 
-  console.log("D-ME installation plan");
+  console.log("Ganti installation plan");
   console.log(`Worker: ${workerName}`);
   console.log("\nWhen --apply is used:");
   console.log("1. Show the Cloudflare account that wrangler is logged in to, and ask you to confirm it");
@@ -151,7 +151,7 @@ async function main() {
   let deployOutput;
   try {
     writeFileSync(secretsFile, JSON.stringify({ ZERNIO_API_KEY: apiKey, ADMIN_TOKEN: adminToken }), { mode: 0o600 });
-    deployOutput = await wrangler("Deploy", ["deploy", "--config", localConfig, "--secrets-file", secretsFile, "--message", "D-ME install"]);
+    deployOutput = await wrangler("Deploy", ["deploy", "--config", localConfig, "--secrets-file", secretsFile, "--message", "Ganti install"]);
   } finally {
     rmSync(secretsDir, { recursive: true, force: true });
   }
@@ -163,7 +163,7 @@ async function main() {
   if (!health || health.ok !== true) throw new Error(`The Worker is deployed at ${workerUrl} but /health did not answer ok. Wait a minute and open it again.`);
 
   writeFileSync(tokensPath, [
-    "D-ME private token. Move it to a password manager, then delete this file.",
+    "Ganti private token. Move it to a password manager, then delete this file.",
     `Admin password (the "management key" in the dashboard): ${adminToken}`,
     "",
   ].join("\n"), { mode: 0o600 });
