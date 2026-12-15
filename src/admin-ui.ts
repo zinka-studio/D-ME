@@ -44,18 +44,18 @@ const HTML = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>D-ME - Instagram Automation Studio</title>
+  <title>גנטי - לוח תוכן לאינסטגרם</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%2728%27%20height%3D%2728%27%20rx%3D%278%27%20fill%3D%27%23ffd84a%27%20stroke%3D%27%23111%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M24%208L7%2013.5l7%203L16.5%2024z%20M24%208l-10%208.5%27%20fill%3D%27none%27%20stroke%3D%27%23111%27%20stroke-width%3D%272.6%27%20stroke-linejoin%3D%27round%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/admin/styles.css">
 </head>
 <body>
   <aside class="side" aria-label="תפריט">
-    <a class="brand" href="/admin" aria-label="D-ME"><span class="logo"><span class="logo-mark">${icon("send")}</span><span class="brand-name">D-ME</span></span><small>Instagram Automation Studio</small></a>
+    <a class="brand" href="/admin" aria-label="גנטי"><span class="logo"><span class="logo-mark">${icon("send")}</span><span class="brand-name">גנטי</span></span><small>לוח תוכן ואוטומציות לאינסטגרם</small></a>
     <nav class="nav" aria-label="ניווט">
-      <button class="nav-tab active" data-view="automation" type="button">${icon("bolt")}<span>יצירת אוטומציה</span></button>
+      <button class="nav-tab active" data-view="scheduled" type="button">${icon("calendar")}<span>הלוז</span><b class="count" id="navScheduledCount" title="פרסומים מתוזמנים">0</b></button>
       <button class="nav-tab" data-view="post" type="button">${icon("image")}<span>יצירת פוסט</span></button>
+      <button class="nav-tab" data-view="automation" type="button">${icon("bolt")}<span>יצירת אוטומציה</span></button>
       <button class="nav-tab" data-view="library" type="button">${icon("list")}<span>האוטומציות שלי</span><b class="count" id="navRuleCount">0</b></button>
-      <button class="nav-tab" data-view="scheduled" type="button">${icon("calendar")}<span>פרסומים מתוזמנים</span><b class="count" id="navScheduledCount">0</b></button>
       <button class="nav-tab" data-view="analytics" type="button">${icon("chart")}<span>אנליטיקות</span></button>
       <button class="nav-tab" data-view="connections" type="button">${icon("plug")}<span>חיבורים ושימוש</span></button>
       <button class="nav-tab" data-view="ai" type="button">${icon("spark")}<span>חיבור ל-Claude ו-GPT</span></button>
@@ -186,7 +186,7 @@ const HTML = `<!doctype html>
     </form>
 
     <section class="view" id="libraryView" hidden aria-label="האוטומציות שלי"><div class="rules-list" id="rulesListAll"></div></section>
-    <section class="view" id="scheduledView" hidden aria-label="פרסומים מתוזמנים">
+    <section class="view" id="scheduledView" hidden aria-label="הלוז">
       <div class="toolbar">
         <div class="seg" role="radiogroup" aria-label="תצוגה"><label><input type="radio" name="schedMode" value="calendar" checked><span>לוח שנה</span></label><label><input type="radio" name="schedMode" value="list"><span>רשימה</span></label></div>
         <div class="month-nav" id="monthNav"><button type="button" class="cal-nav" data-mon="-1" aria-label="החודש הקודם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><b id="monthTitle"></b><button type="button" class="cal-nav" data-mon="1" aria-label="החודש הבא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="text-button" data-mon="0">היום</button></div>
@@ -195,6 +195,15 @@ const HTML = `<!doctype html>
       <div class="day-detail" id="dayDetail"></div>
       <div class="sched" id="scheduledList" hidden></div></section>
     <section class="view" id="analyticsView" hidden aria-label="אנליטיקות">
+      <div class="toolbar ana-bar">
+        <div class="seg" role="radiogroup" aria-label="זמן מהפרסום"><label><input type="radio" name="anaWin" value="h1"><span>שעה ראשונה</span></label><label><input type="radio" name="anaWin" value="h5"><span>5 שעות</span></label><label><input type="radio" name="anaWin" value="d1" checked><span>יום</span></label><label><input type="radio" name="anaWin" value="w1"><span>שבוע</span></label><label><input type="radio" name="anaWin" value="now"><span>עד עכשיו</span></label></div>
+        <div class="seg" role="radiogroup" aria-label="סוג תוכן"><label><input type="radio" name="anaKind" value="all" checked><span>הכול</span></label><label><input type="radio" name="anaKind" value="reel"><span>רילים</span></label><label><input type="radio" name="anaKind" value="carousel"><span>קרוסלות</span></label><label><input type="radio" name="anaKind" value="image"><span>תמונות</span></label></div>
+        <div class="ana-actions"><button type="button" class="btn" id="anaCopy">העתקה לקלוד או קודקס</button><button type="button" class="btn" id="anaJson">הורדת JSON</button><button type="button" class="btn" id="anaRefresh">רענון</button></div>
+      </div>
+      <div class="tiles-grid" id="anaBest"></div>
+      <div class="ana-wrap"><table class="ana-table" id="anaTable"><thead></thead><tbody></tbody></table></div>
+      <p class="hint" id="anaNote">המספרים מגיעים מ-Zernio, שמסנכרנת את אינסטגרם כל כמה שעות. בכל חלון מוצגת הקריאה הקרובה ביותר לזמן הזה, והזמן האמיתי שלה כתוב מתחת למספר.</p>
+      <h3 class="ana-sub">אוטומציות</h3>
       <div class="tiles-grid"><div class="stat"><span>תגובות שנקלטו</span><b id="analyticsComments">0</b></div><div class="stat"><span>הודעות שנשלחו</span><b id="analyticsMessages">0</b></div><div class="stat"><span>עברו את שער העוקבים</span><b id="analyticsFollowers">0</b></div><div class="stat"><span>אחוז המרה</span><b id="analyticsConversion">0%</b></div></div>
     </section>
     <section class="view" id="aiView" hidden aria-label="חיבור ל-Claude ו-GPT">
@@ -493,9 +502,36 @@ input:focus-visible+.switch{outline:3px solid var(--cobalt);outline-offset:2px}
 .pd-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:var(--bw) solid var(--ink)}
 .pd-head b{font-size:var(--fs-lg)}
 .pd-close{width:40px;height:40px;border:var(--bw) solid var(--ink);border-radius:var(--r-sm);font-size:var(--fs-lg)}
-.pd-body{flex:1;overflow-y:auto;padding:20px 22px;display:grid;gap:16px;align-content:start}
-.pd-media{aspect-ratio:1;max-height:320px;width:100%;overflow:hidden;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);background:var(--surface-2)}
-.pd-media img,.pd-media video{width:100%;height:100%;object-fit:cover;display:block}
+.pd-body{flex:1;min-height:0;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.pd-body>*{flex:none}
+.pd-media{position:relative;flex:none;height:440px;width:100%;overflow:hidden;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);background:var(--surface-2)}
+.pd-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.pd-track::-webkit-scrollbar{display:none}
+.pd-slide{flex:0 0 100%;height:100%;scroll-snap-align:center;display:grid;place-items:center}
+.pd-slide img,.pd-slide video{width:100%;height:100%;object-fit:contain;display:block}
+.pd-nav{position:absolute;top:50%;translate:0 -50%;width:40px;height:40px;display:grid;place-items:center;border:var(--bw) solid var(--ink);border-radius:50%;background:var(--surface);box-shadow:var(--shadow-sm);font-size:var(--fs-lg);line-height:1}
+.pd-nav[data-car="-1"]{left:10px}.pd-nav[data-car="1"]{right:10px}
+.pd-nav:disabled{opacity:.35;cursor:default}
+.pd-count{position:absolute;top:10px;right:10px;padding:2px 10px;border:var(--bw) solid var(--ink);border-radius:99px;background:var(--surface);font-size:var(--fs-xs);font-weight:700}
+.pd-dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.pd-dots i{width:8px;height:8px;border:1.5px solid var(--ink);border-radius:50%;background:var(--surface)}
+.pd-dots i.on{background:var(--cobalt)}
+.ana-bar{justify-content:space-between}
+.ana-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ana-wrap{overflow-x:auto;border:var(--bw) solid var(--ink);border-radius:var(--r-card);background:var(--surface);box-shadow:var(--shadow)}
+.ana-table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.ana-table th,.ana-table td{padding:10px 12px;border-bottom:1px solid var(--surface-2);text-align:center;white-space:nowrap}
+.ana-table th{position:sticky;top:0;background:var(--surface-2);font-weight:700;font-size:var(--fs-xs)}
+.ana-table th button{font-weight:700}
+.ana-table th[aria-sort] button{color:var(--cobalt);text-decoration:underline;text-underline-offset:3px}
+.ana-table td.ana-post{text-align:right;white-space:normal;min-width:260px}
+.ana-post a{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;color:inherit}
+.ana-post img,.ana-post .ana-ph{width:52px;height:52px;object-fit:cover;border:var(--bw) solid var(--ink);border-radius:8px;background:var(--surface-2);display:grid;place-items:center}
+.ana-post b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ana-post small,.ana-table td small{display:block;color:var(--text-2);font-size:var(--fs-xs)}
+.ana-table td.top{background:var(--lemon);font-weight:700}
+.ana-table tbody tr:hover{background:#fff}
+.ana-sub{margin:8px 0 0;font-size:var(--fs-md)}
 .pd-cap{margin:0;font-size:var(--fs-sm);white-space:pre-wrap;max-height:9em;overflow:auto}
 .pd-box{display:grid;gap:10px;padding:14px;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);background:#fff}
 .pd-box h4{margin:0;font-size:var(--fs-md)}
@@ -565,7 +601,7 @@ main{margin:0;padding:16px 16px 40px}
 .row-thumb{width:64px;height:64px}
 .month{gap:3px}.mday{min-height:64px;padding:4px;gap:3px}.chip{padding:2px;font-size:0}.chip span{display:none}.chip img,.chip i{width:100%;height:22px}.month-nav b{min-width:100px}.row-actions{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
 .when-big{grid-column:1/-1}
-.toast{left:16px;right:16px;bottom:16px}.post-drawer{inset:auto 0 0 0;width:auto;max-height:88vh;border-radius:var(--r-card) var(--r-card) 0 0}
+.toast{left:16px;right:16px;bottom:16px}.ana-bar .seg{max-width:100%;overflow-x:auto}.ana-bar .seg span{padding:0 12px;white-space:nowrap}#anaBest{grid-template-columns:1fr 1fr}#anaBest .stat small{display:none}.post-drawer{inset:auto 0 0 0;width:auto;max-height:88vh;border-radius:var(--r-card) var(--r-card) 0 0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 `;
@@ -602,7 +638,7 @@ const JAVASCRIPT = String.raw`
     byId('libraryView').hidden=view!=='library';byId('scheduledView').hidden=view!=='scheduled';byId('analyticsView').hidden=view!=='analytics';byId('connectionsView').hidden=view!=='connections';byId('aiView').hidden=view!=='ai';
     document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.toggle('active',t.dataset.view===view)});
     if(builder){applyFlow();var first=visiblePanels()[0];if(!document.querySelector('.panel.open:not([hidden])'))setOpenPanel(first)}
-    if(view==='scheduled')loadPosts();if(view==='connections')loadStatus();window.scrollTo({top:0})}
+    if(view==='scheduled')loadPosts();if(view==='connections')loadStatus();if(view==='analytics')loadAnalytics(false);window.scrollTo({top:0})}
   panels.forEach(function(panel){panel.querySelector('.panel-heading').addEventListener('click',function(event){if(event.target.closest('input,button:not(.panel-chevron),fieldset,label'))return;setOpenPanel(panel.classList.contains('open')?null:panel)});
     panel.querySelector('.panel-next').addEventListener('click',function(){panel.classList.add('done');var list=visiblePanels();var i=list.indexOf(panel);setOpenPanel(list[i+1]||null);var next=list[i+1];if(next)next.scrollIntoView({behavior:'smooth',block:'start'})})});
 
@@ -675,7 +711,7 @@ const JAVASCRIPT = String.raw`
       var results=await Promise.allSettled([loadAllMedia(),api('/api/instagram/profile'),api('/api/posts?status=scheduled')]);
       if(results[0].status==='fulfilled'){state.media=results[0].value;state.mediaError=''}else{state.media=[];state.mediaError=results[0].reason.message}
       if(results[1].status==='fulfilled'){state.profile=results[1].value.profile;showProfile()}
-      if(results[2].status==='fulfilled'){state.posts=results[2].value.posts||[];renderPosts()}
+      if(results[2].status==='fulfilled'){state.posts=results[2].value.posts||[];renderPosts()}if(state.view==='scheduled')loadCalendar();if(state.view==='analytics')loadAnalytics(false);
       renderMedia();renderRules();updatePreview();toast('מחובר. הפוסטים והאוטומציות נטענו')}
     catch(error){setConnected(false);toast(error.message,true)}finally{byId('connectButton').disabled=false}}
 
@@ -743,10 +779,15 @@ const JAVASCRIPT = String.raw`
     return {anyComment:any,keywords:any?[]:kw,matchMode:'contains',targetUrl:url,messageTemplate:byId('pdMsg').value.trim(),commentReplyOptions:[byId('pdReply').value.trim()].filter(Boolean),followGate:byId('pdGate').checked,followPrompt:'כמעט שם. עוקבים אחרי החשבון ולוחצים על הכפתור כדי לקבל את הלינק.',followButton:'עקבתי'}}
   function hiddenPosts(){try{return JSON.parse(localStorage.getItem('dmeHiddenPosts')||'[]')}catch(_){return []}}
   function findPost(id){return calPosts.concat(state.posts).find(function(p){return p.id===id})}
+  function pdMedia(p){var items=(p.media&&p.media.length?p.media:(p.mediaUrl?[{type:p.mediaType==='video'?'video':'image',url:p.mediaUrl}]:[]));if(!items.length)return '';var many=items.length>1;
+    var slides=items.map(function(it,i){var src=escapeHtml(it.url);return '<div class="pd-slide" role="group" aria-label="פריט '+(i+1)+' מתוך '+items.length+'">'+(it.type==='video'?'<video src="'+src+'" controls muted playsinline preload="metadata"></video>':'<img src="'+src+'" alt="" loading="'+(i?'lazy':'eager')+'">')+'</div>'}).join('');
+    return '<div class="pd-media" data-n="'+items.length+'"><div class="pd-track" dir="ltr" tabindex="0" aria-label="'+(many?'קרוסלה, '+items.length+' פריטים':'המדיה של הפוסט')+'">'+slides+'</div>'+(many?'<span class="pd-count" aria-live="polite">1 / '+items.length+'</span><button type="button" class="pd-nav" data-car="-1" aria-label="הפריט הקודם" disabled>‹</button><button type="button" class="pd-nav" data-car="1" aria-label="הפריט הבא">›</button><div class="pd-dots" aria-hidden="true">'+items.map(function(_,i){return '<i'+(i?'':' class="on"')+'></i>'}).join('')+'</div>':'')+'</div>'}
+  function pdCarIndex(box){var t=box.querySelector('.pd-track');return Math.round(t.scrollLeft/Math.max(t.clientWidth,1))}
+  function pdCarSync(box){var n=Number(box.dataset.n),i=Math.min(Math.max(pdCarIndex(box),0),n-1);var c=box.querySelector('.pd-count');if(!c)return;c.textContent=(i+1)+' / '+n;box.querySelectorAll('.pd-dots i').forEach(function(d,j){d.classList.toggle('on',j===i)});box.querySelector('[data-car="-1"]').disabled=i===0;box.querySelector('[data-car="1"]').disabled=i===n-1;box.querySelectorAll('.pd-slide video').forEach(function(v,j){if(j!==i)v.pause()})}
   function openPost(id){var p=findPost(id);if(!p)return;var rule=state.automations.find(function(r){return r.postId===p.id});var w=when(p.scheduledFor);var waiting=p.status!=='published'&&p.status!=='failed';
     byId('pdTitle').textContent=p.status==='published'?'פורסם':p.status==='failed'?'הפרסום נכשל':'מתוזמן';
-    var media=p.mediaUrl?(p.mediaType==='video'?'<video src="'+escapeHtml(p.mediaUrl)+'" controls muted playsinline></video>':'<img src="'+escapeHtml(p.mediaUrl)+'" alt="">'):'';
-    var html=(media?'<div class="pd-media">'+media+'</div>':'')+'<div class="pd-box"><dl><dt>מועד</dt><dd>'+w.date+(waiting?' ('+w.left+')':'')+'</dd><dt>סוג</dt><dd>'+(p.mediaCount>1?'קרוסלה, '+p.mediaCount+' פריטים':p.mediaType==='video'?'סרטון':'תמונה')+'</dd>'+(p.platformPostUrl?'<dt>באינסטגרם</dt><dd><a href="'+escapeHtml(p.platformPostUrl)+'" target="_blank" rel="noopener">פתיחת הפוסט</a></dd>':'')+(p.error?'<dt>שגיאה</dt><dd>'+escapeHtml(p.error)+'</dd>':'')+'</dl><p class="pd-cap">'+escapeHtml(text(p.caption,'בלי תיאור'))+'</p></div>';
+    var media=pdMedia(p);
+    var html=media+'<div class="pd-box"><dl><dt>מועד</dt><dd>'+w.date+(waiting?' ('+w.left+')':'')+'</dd><dt>סוג</dt><dd>'+(p.mediaCount>1?'קרוסלה, '+p.mediaCount+' פריטים':p.mediaType==='video'?'סרטון':'תמונה')+'</dd>'+(p.platformPostUrl?'<dt>באינסטגרם</dt><dd><a href="'+escapeHtml(p.platformPostUrl)+'" target="_blank" rel="noopener">פתיחת הפוסט</a></dd>':'')+(p.error?'<dt>שגיאה</dt><dd>'+escapeHtml(p.error)+'</dd>':'')+'</dl><p class="pd-cap">'+escapeHtml(text(p.caption,'בלי תיאור'))+'</p></div>';
     if(waiting){var wp=ilParts(p.scheduledFor);pdWhen={y:wp.y,m:wp.m,d:wp.d,h:wp.h,mi:wp.mi};html+='<div class="pd-box"><h4>עריכת הפרסום</h4><label class="field"><span>כיתוב</span><textarea id="pdCaption" rows="9" maxlength="2200">'+escapeHtml(p.caption||'')+'</textarea></label><div class="pd-when"><span class="pd-lbl">שעה</span><div class="stepper" dir="ltr"><button type="button" data-st="m" data-dir="-1" aria-label="5 דקות פחות">−</button><b id="pdMin"></b><button type="button" data-st="m" data-dir="1" aria-label="5 דקות יותר">+</button></div><div class="stepper" dir="ltr"><button type="button" data-st="h" data-dir="-1" aria-label="שעה פחות">−</button><b id="pdHour"></b><button type="button" data-st="h" data-dir="1" aria-label="שעה יותר">+</button></div><span class="pd-lbl">יום</span><div class="stepper pd-day"><button type="button" data-st="d" data-dir="-1" aria-label="יום אחורה">−</button><b id="pdDay"></b><button type="button" data-st="d" data-dir="1" aria-label="יום קדימה">+</button></div></div><p class="when-text" id="pdWhenText"></p><div class="pd-actions"><button type="button" class="btn blue" data-pd="savepost" data-id="'+p.id+'">שמירת הפרסום</button></div></div>'}
     var rf=rule||{keywords:[],followGate:true,targetUrl:'',messageTemplate:'היי {{username}}, הנה הלינק שביקשת',commentReplyOptions:['תודה על התגובה, {{username}} - שולח לך את הפרטים בפרטי'],followPrompt:'כמעט שם. עוקבים אחרי החשבון ולוחצים על הכפתור כדי לקבל את הלינק.',followButton:'עקבתי'};
     var ruleForm='<label class="switch-row"><input id="pdAny" type="checkbox"'+(rule&&!rule.keywords.length?' checked':'')+'><span class="switch" aria-hidden="true"></span><span><b>כל תגובה</b></span></label><label class="field"><span>מילות תגובה <small>מופרדות בפסיק</small></span><input id="pdKw" value="'+escapeHtml((rf.keywords||[]).join(', '))+'"></label><label class="field"><span>תגובה פומבית</span><textarea id="pdReply" rows="2">'+escapeHtml((rf.commentReplyOptions||[])[0]||'')+'</textarea></label><label class="switch-row"><input id="pdGate" type="checkbox"'+(rf.followGate?' checked':'')+'><span class="switch" aria-hidden="true"></span><span><b>רק לעוקבים</b></span></label><label class="field"><span>הודעה פרטית</span><textarea id="pdMsg" rows="3">'+escapeHtml(String(rf.messageTemplate||'').replace(/\s*\{\{url\}\}\s*/g,'').trim())+'</textarea></label><label class="field"><span>לינק</span><input id="pdUrl" dir="ltr" value="'+escapeHtml(rf.targetUrl||'')+'"></label>';
@@ -755,11 +796,11 @@ const JAVASCRIPT = String.raw`
     else html+='<div class="pd-box"><h4>אין אוטומציה לפוסט הזה</h4><p class="hint">אפשר ליצור אוטומציה על הפוסט ב"יצירת אוטומציה".</p></div>';
     if(!waiting)html+='<div class="pd-box"><h4>למחוק את הפוסט?</h4><p class="hint">אינסטגרם לא מאפשרת למחוק פוסט שכבר עלה דרך מערכת חיצונית, גם לא דרך Zernio. מוחקים אותו באפליקציה של אינסטגרם: פותחים את הפוסט, ואז שלוש הנקודות, ואז מחיקה. מכאן אפשר להסתיר אותו מהלוח.</p><div class="pd-actions">'+(p.platformPostUrl?'<a class="btn" href="'+escapeHtml(p.platformPostUrl)+'" target="_blank" rel="noopener">פתיחה באינסטגרם</a>':'')+'<button type="button" class="btn danger" data-pd="hide" data-id="'+p.id+'">הסתרה מהלוח</button></div></div>';
     if(waiting)html+='<div class="pd-actions"><button type="button" class="btn" data-pd="publish" data-id="'+p.id+'">פרסום עכשיו</button><button type="button" class="btn danger" data-pd="cancel" data-id="'+p.id+'">ביטול תזמון</button></div>';
-    byId('pdBody').innerHTML=html;renderPdWhen();byId('postDrawer').hidden=false;byId('postScrim').hidden=false;byId('pdClose').focus()}
+    byId('pdBody').innerHTML=html;var car=byId('pdBody').querySelector('.pd-media');if(car&&car.querySelector('.pd-count')){var tr=car.querySelector('.pd-track');tr.addEventListener('scroll',function(){pdCarSync(car)},{passive:true});tr.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();tr.scrollBy({left:(e.key==='ArrowRight'?1:-1)*tr.clientWidth,behavior:'smooth'})}})}renderPdWhen();byId('postDrawer').hidden=false;byId('postScrim').hidden=false;byId('pdClose').focus()}
   function closePost(){byId('postDrawer').hidden=true;byId('postScrim').hidden=true}
   byId('pdClose').addEventListener('click',closePost);byId('postScrim').addEventListener('click',closePost);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!byId('postDrawer').hidden)closePost();var chip=e.target.closest&&e.target.closest('[data-post]');if(chip&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPost(chip.dataset.post)}});
-  byId('pdBody').addEventListener('click',async function(e){var st=e.target.closest('[data-st]');if(st&&pdWhen){var dir=Number(st.dataset.dir);if(st.dataset.st==='d'){var x=new Date(Date.UTC(pdWhen.y,pdWhen.m,pdWhen.d+dir));pdWhen.y=x.getUTCFullYear();pdWhen.m=x.getUTCMonth();pdWhen.d=x.getUTCDate()}else if(st.dataset.st==='h')pdWhen.h=(pdWhen.h+dir+24)%24;else pdWhen.mi=(pdWhen.mi+dir*5+60)%60;renderPdWhen();return}var b=e.target.closest('[data-pd]');if(!b)return;var id=b.dataset.id,a=b.dataset.pd;
+  byId('pdBody').addEventListener('click',async function(e){var nav=e.target.closest('[data-car]');if(nav){var box=nav.closest('.pd-media');var tr=box.querySelector('.pd-track');var to=Math.min(Math.max(pdCarIndex(box)+Number(nav.dataset.car),0),Number(box.dataset.n)-1);tr.scrollTo({left:to*tr.clientWidth,behavior:'smooth'});return}var st=e.target.closest('[data-st]');if(st&&pdWhen){var dir=Number(st.dataset.dir);if(st.dataset.st==='d'){var x=new Date(Date.UTC(pdWhen.y,pdWhen.m,pdWhen.d+dir));pdWhen.y=x.getUTCFullYear();pdWhen.m=x.getUTCMonth();pdWhen.d=x.getUTCDate()}else if(st.dataset.st==='h')pdWhen.h=(pdWhen.h+dir+24)%24;else pdWhen.mi=(pdWhen.mi+dir*5+60)%60;renderPdWhen();return}var b=e.target.closest('[data-pd]');if(!b)return;var id=b.dataset.id,a=b.dataset.pd;
     try{if(a==='edit'){closePost();editRule(id);return}
       if(a==='toggle'){var on=b.dataset.on==='1';if(!confirm(on?'להפעיל את האוטומציה? מי שיגיב יקבל הודעה.':'להשהות את האוטומציה?'))return;await api('/api/automations/'+id,{method:'PATCH',body:JSON.stringify({enabled:on})});toast(on?'האוטומציה הופעלה':'האוטומציה הושהתה')}
       if(a==='delrule'){if(!confirm('למחוק את האוטומציה? מי שיגיב לא יקבל יותר הודעה.'))return;await api('/api/automations/'+id,{method:'DELETE'});toast('האוטומציה נמחקה')}
@@ -777,6 +818,43 @@ const JAVASCRIPT = String.raw`
     if(pub&&!confirm('לפרסם את הפוסט עכשיו באינסטגרם?'))return;if(cancel&&!confirm('לבטל את התזמון? הפוסט לא יתפרסם.'))return;
     try{if(pub){await api('/api/posts/'+pub.dataset.publish+'/publish',{method:'POST',body:'{}'});toast('הפוסט נשלח לפרסום')}else{await api('/api/posts/'+cancel.dataset.cancel,{method:'DELETE'});toast('התזמון בוטל')}loadPosts()}catch(error){toast(error.message,true)}}
   byId('scheduledList').addEventListener('click',function(e){if(e.target.closest('button,a')){scheduledAction(e);return}var row=e.target.closest('.sched-row[data-post]');if(row)openPost(row.dataset.post)});
+
+
+  /* ---------- analytics ---------- */
+  var ana={data:null,win:'d1',kind:'all',sort:'views',loading:false};
+  var ANA_WIN={h1:'שעה ראשונה',h5:'5 שעות',d1:'יום',w1:'שבוע',now:'עד עכשיו'};
+  var ANA_KIND={reel:'ריל',carousel:'קרוסלה',image:'תמונה',video:'סרטון',story:'סטורי'};
+  var ANA_COLS=[['views','צפיות'],['likes','לייקים'],['comments','תגובות'],['shares','שיתופים'],['saves','שמירות'],['interactions','אינטראקציות']];
+  var ANA_NOW=[['reach','חשבונות שנחשפו'],['profileViews','כניסות לפרופיל'],['follows','עוקבים חדשים']];
+  function anaAge(min){return min<60?min+' דק\'':min<48*60?(Math.round(min/6)/10)+' שע\'':Math.round(min/144)/10+' ימים'}
+  function anaVals(p){return ana.win==='now'?p.totals:p.windows[ana.win]}
+  function anaRows(){var list=(ana.data&&ana.data.posts||[]).filter(function(p){return p.kind!=='story'&&(ana.kind==='all'||p.kind===ana.kind||(ana.kind==='image'&&p.kind==='video'))});
+    return list.slice().sort(function(a,b){var va=anaVals(a),vb=anaVals(b);var x=va?Number(va[ana.sort]||0):-1,y=vb?Number(vb[ana.sort]||0):-1;return y-x||String(b.publishedAt).localeCompare(String(a.publishedAt))})}
+  function renderAnalytics(){var tbl=byId('anaTable');if(!ana.data){tbl.tBodies[0].innerHTML='<tr><td colspan="10">'+(ana.loading?'טוען את המספרים...':state.token?'אין נתונים עדיין.':'מתחברים עם מפתח הניהול כדי לראות אנליטיקות.')+'</td></tr>';byId('anaBest').innerHTML='';return}
+    var cols=ANA_COLS.concat(ana.win==='now'?ANA_NOW:[]);var rows=anaRows();
+    tbl.tHead.innerHTML='<tr><th scope="col">פוסט</th>'+cols.map(function(c){return '<th scope="col"'+(ana.sort===c[0]?' aria-sort="descending"':'')+'><button type="button" data-sort="'+c[0]+'">'+c[1]+'</button></th>'}).join('')+'</tr>';
+    var best={};cols.forEach(function(c){best[c[0]]=rows.reduce(function(m,p){var v=anaVals(p);return v?Math.max(m,Number(v[c[0]]||0)):m},0)});
+    tbl.tBodies[0].innerHTML=rows.length?rows.map(function(p){var v=anaVals(p);var d=new Date(p.publishedAt);var date=d.toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric',timeZone:'Asia/Jerusalem'})+' · '+ilTime(p.publishedAt);
+      var thumb=p.thumbnailUrl?'<img src="'+escapeHtml(p.thumbnailUrl)+'" alt="" loading="lazy">':'<span class="ana-ph">◷</span>';var cap=escapeHtml(text(p.caption,'בלי תיאור').slice(0,90));
+      var head='<td class="ana-post">'+(p.url?'<a href="'+escapeHtml(p.url)+'" target="_blank" rel="noopener">':'<a>')+thumb+'<span><b>'+cap+'</b><small>'+(ANA_KIND[p.kind]||'פוסט')+' · '+date+'</small></span></a></td>';
+      var cells=cols.map(function(c){if(!v)return '<td><small>'+(Date.now()-new Date(p.publishedAt).getTime()<{h1:1,h5:5,d1:24,w1:168}[ana.win]*36e5?'עוד לא הגיע':'אין קריאה')+'</small></td>';var val=Number(v[c[0]]||0);return '<td class="'+(val&&val===best[c[0]]?'top':'')+'">'+num(val)+(c[0]==='views'&&v.ageMinutes!=null?'<small>אחרי '+anaAge(v.ageMinutes)+'</small>':'')+'</td>'}).join('');
+      return '<tr>'+head+cells+'</tr>'}).join(''):'<tr><td colspan="10">אין פוסטים מהסוג הזה בתקופה.</td></tr>';
+    var pick=function(key,label){var top=rows.filter(function(p){return anaVals(p)}).sort(function(a,b){return Number(anaVals(b)[key]||0)-Number(anaVals(a)[key]||0)})[0];if(!top)return '';return '<div class="stat"><span>'+label+' ('+ANA_WIN[ana.win]+')</span><b>'+num(anaVals(top)[key]||0)+'</b><small>'+escapeHtml(text(top.caption,'בלי תיאור').slice(0,60))+'</small></div>'};
+    byId('anaBest').innerHTML=pick('views','הכי הרבה צפיות')+pick('saves','הכי הרבה שמירות')+pick('shares','הכי הרבה שיתופים')+pick('interactions','הכי הרבה אינטראקציות')}
+  async function loadAnalytics(force){if(!state.token){renderAnalytics();return}if(ana.loading||(ana.data&&!force)){renderAnalytics();return}ana.loading=true;renderAnalytics();
+    try{ana.data=await api('/api/analytics?days=60')}catch(error){toast(error.message,true)}finally{ana.loading=false;renderAnalytics()}}
+  function anaMarkdown(){var rows=(ana.data&&ana.data.posts||[]).filter(function(p){return p.kind!=='story'});var w=['h1','h5','d1','w1'];
+    var out=['# אנליטיקות אינסטגרם מגנטי','','נוצר: '+new Date(ana.data.generatedAt).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem'})+'. '+rows.length+' פוסטים מ-'+ana.data.days+' הימים האחרונים. כל חלון הוא הקריאה הקרובה ביותר לזמן אחרי הפרסום (Zernio מסנכרנת כל כמה שעות).','','| פוסט | סוג | פורסם | חלון | צפיות | לייקים | תגובות | שיתופים | שמירות | אינטראקציות |','|---|---|---|---|---|---|---|---|---|---|'];
+    rows.forEach(function(p){var cap=text(p.caption,'בלי תיאור').replace(/\s+/g,' ').replace(/\|/g,'/').slice(0,70);var date=new Date(p.publishedAt).toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+      w.concat(['now']).forEach(function(k,i){var v=k==='now'?p.totals:p.windows[k];out.push('| '+(i?'':cap)+' | '+(i?'':(ANA_KIND[p.kind]||'פוסט'))+' | '+(i?'':date)+' | '+ANA_WIN[k]+(v&&v.ageMinutes!=null?' ('+anaAge(v.ageMinutes)+')':'')+' | '+(v?[v.views,v.likes,v.comments,v.shares,v.saves,v.interactions].join(' | '):'- | - | - | - | - | -')+' |')});
+      out.push('|  |  |  | חשיפה, כניסות לפרופיל, עוקבים | '+p.totals.reach+' | '+p.totals.profileViews+' | '+p.totals.follows+' |  |  |  |')});
+    out.push('','מה לבדוק: אילו נושאים, פורמטים ושעות פרסום הביאו הכי הרבה שמירות ושיתופים בשעה הראשונה וביום הראשון, ומה כדאי לחזור עליו בשבוע הבא.');return out.join('\n')}
+  document.querySelectorAll('input[name="anaWin"]').forEach(function(i){i.addEventListener('change',function(){if(i.checked){ana.win=i.value;renderAnalytics()}})});
+  document.querySelectorAll('input[name="anaKind"]').forEach(function(i){i.addEventListener('change',function(){if(i.checked){ana.kind=i.value;renderAnalytics()}})});
+  byId('anaTable').addEventListener('click',function(e){var b=e.target.closest('[data-sort]');if(!b)return;ana.sort=b.dataset.sort;renderAnalytics()});
+  byId('anaRefresh').addEventListener('click',function(){loadAnalytics(true)});
+  byId('anaCopy').addEventListener('click',function(){if(!ana.data){toast('אין עדיין נתונים להעתקה',true);return}var md=anaMarkdown();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(md).then(function(){toast('הועתק. אפשר להדביק בשיחה עם Claude או Codex')},function(){toast('לא הצלחתי להעתיק',true)});else toast('לא הצלחתי להעתיק',true)});
+  byId('anaJson').addEventListener('click',function(){if(!ana.data){toast('אין עדיין נתונים להורדה',true);return}var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(ana.data,null,2)],{type:'application/json'}));a.download='ganti-analytics-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)});
 
   /* ---------- connections ---------- */
   function tile(label,value,note){return '<div class="stat"><span>'+escapeHtml(label)+'</span><b>'+escapeHtml(value)+'</b><small>'+escapeHtml(note||'')+'</small></div>'}
@@ -834,7 +912,7 @@ const JAVASCRIPT = String.raw`
   byId('connectButton').addEventListener('click',function(){if(byId('connectionBox').classList.contains('connected')){byId('connectionBox').classList.remove('connected');tokenInput.focus();return}connect()});
   byId('refreshMedia').addEventListener('click',connect);
   tokenInput.addEventListener('keydown',function(event){if(event.key==='Enter'){event.preventDefault();connect()}});
-  defaultDate();renderMedia();renderTiles();showView('automation');if(state.token)connect();
+  defaultDate();renderMedia();renderTiles();showView('scheduled');if(state.token)connect();
 })();
 `;
 

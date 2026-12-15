@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>D-ME - מדריך הקמה</title>
+<title>גנטי - מדריך הקמה</title>
 <style>
 @font-face{font-family:"Rubik";src:url("../public/fonts/Rubik-hebrew.woff2") format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:"Rubik";src:url("../public/fonts/Rubik-latin.woff2") format("woff2");font-weight:300 900;font-display:swap}
@@ -61,7 +61,7 @@ footer{grid-column:1/-1;color:var(--text-2);font-size:.875rem;padding-top:8px}
 <body>
 <div class="wrap">
 <header>
-  <span class="logo"><i>➤</i>D-ME</span>
+  <span class="logo"><i>➤</i>גנטי</span>
   <h1>מדריך הקמה</h1>
   <p class="lead">מאפס לאוטומציה שעונה למי שמגיב באינסטגרם, ולדשבורד בעברית שמתזמן פוסטים. Claude מוביל שלב אחרי שלב ומחכה לאישור שלך בכל שלב.</p>
   <div class="progress"><div class="bar" aria-hidden="true"><i id="barFill"></i></div><span class="count" id="count">0 מתוך 12 שלבים</span></div>
@@ -71,7 +71,7 @@ footer{grid-column:1/-1;color:var(--text-2);font-size:.875rem;padding-top:8px}
 <section class="intro" id="start">
   <h2>הדרך הקלה: Claude מוביל</h2>
   <p>מעתיקים את ההודעה ומדביקים אותה בשיחה חדשה עם Claude (claude.ai, האפליקציה, Claude Code או Codex):</p>
-  <div class="code he"><button class="copy" type="button">העתקה</button><pre>אני רוצה להקים את D-ME: אוטומציה לאינסטגרם. מי שמגיב על פוסט או ריל שלי במילה שבחרתי מקבל הודעה פרטית עם לינק, אפשר גם רק אם הוא עוקב. אפשר גם לתזמן פוסטים חדשים עם אוטומציה שנדלקת כשהם עולים. Zernio מריצה את הכול, ויש דשבורד בעברית על Cloudflare.
+  <div class="code he"><button class="copy" type="button">העתקה</button><pre>אני רוצה להקים את גנטי: אוטומציה לאינסטגרם. מי שמגיב על פוסט או ריל שלי במילה שבחרתי מקבל הודעה פרטית עם לינק, אפשר גם רק אם הוא עוקב. אפשר גם לתזמן פוסטים חדשים עם אוטומציה שנדלקת כשהם עולים. Zernio מריצה את הכול, ויש דשבורד בעברית על Cloudflare.
 
 המשימה שלך: להקים לי את זה מאפס ולהוביל אותי בעברית פשוטה, שלב אחרי שלב.
 
@@ -154,7 +154,7 @@ footer{grid-column:1/-1;color:var(--text-2);font-size:.875rem;padding-top:8px}
 </section>
 <section class="step" id="s9" data-step="9">
   <div class="step-head"><span class="num">9</span><h2>מפתח Zernio לדשבורד</h2><span class="who">אצלך</span></div>
-  <ol><li>ב-<a href="https://zernio.com/dashboard/api-keys">zernio.com/dashboard/api-keys</a> יוצרים מפתח בשם <b>D-ME</b> ומעתיקים.</li>
+  <ol><li>ב-<a href="https://zernio.com/dashboard/api-keys">zernio.com/dashboard/api-keys</a> יוצרים מפתח בשם <b>גנטי</b> ומעתיקים.</li>
   <li>מדביקים אותו ל-Claude, והוא מכניס אותו לדשבורד. המפתח יישאר בהיסטוריית השיחה.</li>
   <li>מי שמעדיף: ב-Cloudflare, ב-d-me, תחת Settings ואז Variables and Secrets, מוסיפים Secret בשם <code dir="ltr">ZERNIO_API_KEY</code>.</li></ol><div class="code"><button class="copy" type="button">העתקה</button><pre>ZERNIO_API_KEY</pre></div>
   <p class="ok"><b>איך יודעים שהצליח:</b> Claude מציג את שם החשבון ואת מספר הפוסטים מהדשבורד.</p>
