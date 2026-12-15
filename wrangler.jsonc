@@ -12,6 +12,11 @@
   "vars": {
     "ENVIRONMENT": "production"
   },
+  "previews": {
+    "vars": {
+      "ENVIRONMENT": "preview"
+    }
+  },
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "head_sampling_rate": 1 }
