@@ -105,6 +105,10 @@ const HTML = `<!doctype html>
             <span><b>להוסיף אוטומציה לפוסט הזה</b><small>מי שמגיב במילה מקבל הודעה עם לינק, מהשנייה שהפוסט עולה</small></span>
             <input id="withAutomation" type="checkbox"><span class="switch" aria-hidden="true"></span>
           </label>
+          <label class="toggle-row" data-flow="post" id="storyToggleRow" hidden>
+            <span><b>סטורי יום לפני הריל</b><small>אותו סרטון עולה כסטורי באותה שעה, יום לפני. אינסטגרם לא מאפשרת כיתוב או סטיקר דרך המערכת, ולכן כיתוב צריך להיות צרוב בסרטון.</small></span>
+            <input id="storyFirst" type="checkbox"><span class="switch" aria-hidden="true"></span>
+          </label>
           ${step("triggerPanel", "rule", "מה המגיב צריך לכתוב?", `
               <label class="switch-row"><input id="anyComment" type="checkbox"><span class="switch" aria-hidden="true"></span>
                 <span><b>כל תגובה</b><small>כל מי שמגיב על הפוסט מקבל את ההודעה, בלי קשר למה שכתב.</small></span></label>
@@ -630,6 +634,8 @@ const JAVASCRIPT = String.raw`
   function visiblePanels(){return panels.filter(function(p){return !p.hidden})}
   function setOpenPanel(target){panels.forEach(function(p){p.classList.toggle('open',p===target)})}
   function numberSteps(){visiblePanels().forEach(function(p,i){p.querySelector('.step').textContent=String(i+1).padStart(2,'0')})}
+  function storyAvailable(){return state.view==='post'&&state.uploads.length===1&&state.uploads[0].type==='video'&&form.querySelector('input[name="publishWhen"]:checked').value!=='now'}
+  function syncStoryToggle(){var row=byId('storyToggleRow');row.hidden=!storyAvailable();if(row.hidden)byId('storyFirst').checked=false}
   function applyFlow(){var post=state.view==='post';var withRule=!post||byId('withAutomation').checked;
     document.querySelectorAll('[data-flow]').forEach(function(el){var flow=el.dataset.flow;el.hidden=flow==='automation'?post:flow==='post'?!post:!withRule});
     byId('publishBox').hidden=!post;byId('publishButton').hidden=!post;byId('ruleActions').hidden=post;
@@ -659,7 +665,7 @@ const JAVASCRIPT = String.raw`
   function selectionLabel(){if(state.mediaMode==='stories')return 'כל הסטוריז';if(!state.selectedMediaIds.length)return '';if(state.selectedMediaIds.length>1)return state.selectedMediaIds.length+' פוסטים';var item=state.media.find(function(v){return v.id===state.selectedMediaIds[0]});return text(item&&item.caption,'פוסט אחד').slice(0,60)}
 
   /* ---------- uploads (post flow) ---------- */
-  function renderTiles(){var box=byId('uploadTiles');box.innerHTML='';state.uploads.forEach(function(u,i){var tile=document.createElement('div');tile.className='tile';tile.draggable=true;tile.dataset.index=i;
+  function renderTiles(){syncStoryToggle();var box=byId('uploadTiles');box.innerHTML='';state.uploads.forEach(function(u,i){var tile=document.createElement('div');tile.className='tile';tile.draggable=true;tile.dataset.index=i;
       tile.innerHTML=(u.type==='video'?'<video src="'+u.preview+'" muted playsinline preload="metadata"></video>':'<img src="'+u.preview+'" alt="">')+'<span class="tile-n">'+(i+1)+'</span><button type="button" class="tile-x" data-remove="'+i+'" aria-label="הסרה">×</button>'+(u.state!=='done'?'<span class="tile-state">'+(u.state==='error'?'ההעלאה נכשלה':'מעלה...')+'</span>':'')+'<div class="tile-move"><button type="button" data-move="'+i+'" data-dir="-1" aria-label="הזזה ימינה">›</button><button type="button" data-move="'+i+'" data-dir="1" aria-label="הזזה שמאלה">‹</button></div>';box.appendChild(tile)});
     if(state.uploads.length<10){var add=document.createElement('label');add.className='tile add';add.setAttribute('for','fileInput');add.innerHTML='<b>+</b>מהגלריה<br>או מהמחשב';box.appendChild(add)}
     updateCover();updateHero();updatePreview()}
@@ -678,7 +684,7 @@ const JAVASCRIPT = String.raw`
 
   /* ---------- summary card ---------- */
   function sumRow(label,value,panelId,missing){return '<div class="sum-row'+(missing?' missing':'')+'"><dt>'+label+'</dt><dd>'+escapeHtml(missing?'חסר':value)+'</dd><button type="button" class="sum-edit" data-open="'+panelId+'">עריכה</button></div>'}
-  function updateHero(){var post=state.view==='post';var rule=!post||byId('withAutomation').checked;var rows='';var editing=state.editing&&!post;
+  function updateHero(){syncStoryToggle();var post=state.view==='post';var rule=!post||byId('withAutomation').checked;var rows='';var editing=state.editing&&!post;
     byId('heroTitle').textContent=editing?'האוטומציה הזאת':post?'סיכום לפני פרסום':'סיכום לפני שמירה';byId('heroKpis').hidden=!editing;
     if(editing){byId('kpiComments').textContent=num(editing.commentCount);byId('kpiSent').textContent=num(editing.sentCount);byId('kpiFollowers').textContent=num(editing.followerCount);byId('kpiFailed').textContent=num(editing.failedCount)}
     if(post){var done=state.uploads.filter(function(u){return u.state==='done'}).length;var kind=state.uploads.length>1?'קרוסלה, '+state.uploads.length+' פריטים':state.uploads.length?(state.uploads[0].type==='video'?'סרטון':'תמונה'):'';rows+=sumRow('תוכן',kind+(done<state.uploads.length?' (מעלה)':''),'uploadPanel',!state.uploads.length);rows+=sumRow('תיאור',byId('caption').value.trim().slice(0,50),'captionPanel',!byId('caption').value.trim());if(singleVideo())rows+=sumRow('שער',state.cover?'תמונה שהועלתה':((state.coverOffset||0)/1000).toFixed(1)+' שניות','coverPanel',false)}
@@ -894,8 +900,9 @@ const JAVASCRIPT = String.raw`
     if(payload.when==='schedule'){var at=israelInstant(pub.y,pub.m,pub.d,pub.h,pub.mi);if(at<Date.now()+60000)throw new Error('צריך לבחור מועד עתידי');payload.scheduledFor=at.toISOString()}
     if(singleVideo()){if(state.cover)payload.coverUrl=state.cover;else payload.thumbOffset=state.coverOffset||0}
     if(byId('withAutomation').checked)payload.automation=ruleInput(true);
+    if(storyAvailable()&&byId('storyFirst').checked)payload.storyFirst=true;
     var what=payload.when==='now'?'לפרסם עכשיו באינסטגרם':'לתזמן ל-'+when(payload.scheduledFor).date;if(!confirm(what+'?'+(payload.automation?' האוטומציה תידלק כשהפוסט עולה.':'')))return;
-    byId('publishButton').disabled=true;try{var r=await api('/api/posts',{method:'POST',body:JSON.stringify(payload)});toast(payload.when==='now'?'הפוסט נשלח לפרסום':'הפוסט תוזמן');if(r.automationError)toast('הפוסט נוצר, אבל האוטומציה לא: '+r.automationError,true);var rules=await api('/api/automations');state.automations=rules.automations||[];renderRules();resetForm();showView('scheduled')}finally{byId('publishButton').disabled=false}}
+    byId('publishButton').disabled=true;try{var r=await api('/api/posts',{method:'POST',body:JSON.stringify(payload)});toast(payload.when==='now'?'הפוסט נשלח לפרסום':'הפוסט תוזמן');if(r.story)toast('סטורי תוזמן ליום לפני');if(r.storyError)toast('הריל תוזמן, אבל הסטורי לא: '+r.storyError,true);if(r.automationError)toast('הפוסט נוצר, אבל האוטומציה לא: '+r.automationError,true);var rules=await api('/api/automations');state.automations=rules.automations||[];renderRules();resetForm();showView('scheduled')}finally{byId('publishButton').disabled=false}}
 
   byId('aiView').addEventListener('click',function(event){var el=event.target.closest('[data-copy]');if(!el)return;var value=el.dataset.copy;var done=function(){toast('הועתק')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(value).then(done,function(){toast('לא הצלחתי להעתיק, אפשר לסמן ולהעתיק ידנית',true)});else toast('לא הצלחתי להעתיק, אפשר לסמן ולהעתיק ידנית',true)});
   /* ---------- wiring ---------- */
