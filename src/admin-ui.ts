@@ -504,7 +504,7 @@ input:focus-visible+.switch{outline:3px solid var(--cobalt);outline-offset:2px}
 .pd-close{width:40px;height:40px;border:var(--bw) solid var(--ink);border-radius:var(--r-sm);font-size:var(--fs-lg)}
 .pd-body{flex:1;min-height:0;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:16px}
 .pd-body>*{flex:none}
-.pd-media{position:relative;flex:none;height:min(60vh,560px);aspect-ratio:var(--ar,9/16);max-width:100%;margin-inline:auto;overflow:hidden;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);background:var(--surface-2)}
+.pd-media{position:relative;flex:none;width:min(100%,calc(min(60vh,560px)*var(--ar,.5625)));aspect-ratio:var(--ar,9/16);margin-inline:auto;overflow:hidden;border:var(--bw) solid var(--ink);border-radius:var(--r-inner);background:var(--surface-2)}
 .pd-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .pd-track::-webkit-scrollbar{display:none}
 .pd-slide{flex:0 0 100%;height:100%;scroll-snap-align:center;display:grid;place-items:center}
