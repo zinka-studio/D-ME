@@ -25,3 +25,15 @@ describe("windowsFromSamples", () => {
     expect(w.d1).not.toBeNull();
   });
 });
+
+describe("first reading window", () => {
+  it("takes Zernio's first sync even when it comes hours after publishing", () => {
+    const first = [{ syncedAt: "2026-12-22T20:34:22.000Z", views: 142, likes: 12, comments: 11, shares: 0, saves: 1 }, { syncedAt: "2026-12-23T00:35:46.000Z", views: 207, likes: 13, comments: 11, shares: 0, saves: 1 }];
+    const w = windowsFromSamples("2026-12-22T17:13:16.000Z", first, Date.parse("2026-12-24T20:00:00Z"));
+    expect(w.h1).toMatchObject({ views: 142, ageMinutes: 201 });
+  });
+  it("ignores a first reading older than 4 hours", () => {
+    const late = [{ syncedAt: "2026-12-22T23:00:00.000Z", views: 200 }];
+    expect(windowsFromSamples("2026-12-22T17:00:00.000Z", late, Date.parse("2026-12-24T20:00:00Z")).h1).toBeNull();
+  });
+});

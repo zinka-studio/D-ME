@@ -402,10 +402,10 @@ async function handlePosts(request: Request, env: Env, url: URL): Promise<Respon
 /* ---------- analytics: per-post numbers at fixed ages after publishing ---------- */
 
 export const ANALYTICS_WINDOWS = [
-  { key: "h1", hours: 1 },
-  { key: "h5", hours: 5 },
-  { key: "d1", hours: 24 },
-  { key: "w1", hours: 168 },
+  { key: "h1", hours: 1, graceMinutes: 240 },
+  { key: "h5", hours: 5, graceMinutes: 0 },
+  { key: "d1", hours: 24, graceMinutes: 0 },
+  { key: "w1", hours: 168, graceMinutes: 0 },
 ] as const;
 
 export interface PostSample { syncedAt: string; views?: number | null; likes?: number | null; comments?: number | null; shares?: number | null; saves?: number | null }
@@ -427,13 +427,16 @@ function sampleNumbers(sample: PostSample) {
  * For each window (1h, 5h, 1 day, 1 week after publishing) take the sync reading closest to that age.
  * Zernio syncs Instagram every few hours, so the reading's real age is returned too and the UI shows it.
  * A window that has not been reached yet, or has no reading within half its length, stays null.
+ * The first window is the exception: Zernio's first sync usually lands 1 to 3.5 hours after publishing, never at the
+ * 1 hour mark, so it takes the earliest reading up to 4 hours old (the UI shows the real age).
  */
 export function windowsFromSamples(publishedAt: string, samples: PostSample[], now = Date.now()) {
   const start = new Date(publishedAt).getTime();
   const out: Record<string, (ReturnType<typeof sampleNumbers> & { ageMinutes: number }) | null> = {};
   for (const window of ANALYTICS_WINDOWS) {
     const target = window.hours * 3_600_000;
-    if (!Number.isFinite(start) || now - start < target * 0.75) { out[window.key] = null; continue; }
+    const waitMs = window.graceMinutes ? window.graceMinutes * 60_000 : target * 0.75;
+    if (!Number.isFinite(start) || now - start < Math.min(waitMs, target * 0.75)) { out[window.key] = null; continue; }
     let best: PostSample | null = null;
     let bestGap = Infinity;
     for (const sample of samples) {
@@ -442,7 +445,8 @@ export function windowsFromSamples(publishedAt: string, samples: PostSample[], n
       const gap = Math.abs(age - target);
       if (gap < bestGap) { best = sample; bestGap = gap; }
     }
-    out[window.key] = best && bestGap <= Math.max(target * 0.5, 45 * 60_000)
+    const maxGap = Math.max(target * 0.5, 45 * 60_000, window.graceMinutes * 60_000 - target);
+    out[window.key] = best && bestGap <= maxGap
       ? { ...sampleNumbers(best), ageMinutes: Math.round((new Date(best.syncedAt).getTime() - start) / 60_000) }
       : null;
   }
