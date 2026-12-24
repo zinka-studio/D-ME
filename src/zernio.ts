@@ -278,7 +278,7 @@ function toScheduledPost(post: ZernioPost) {
 
 interface PostInput {
   caption?: unknown; media?: unknown; when?: unknown; scheduledFor?: unknown; timezone?: unknown;
-  thumbOffset?: unknown; coverUrl?: unknown; automation?: unknown;
+  thumbOffset?: unknown; coverUrl?: unknown; automation?: unknown; storyFirst?: unknown; storyMedia?: unknown;
 }
 
 function mediaUrl(value: unknown): string {
@@ -316,6 +316,31 @@ export function toZernioPost(input: PostInput, accountId: string) {
   return body;
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * Story the day before a scheduled reel: same account and hour, one day earlier.
+ * Instagram's API takes no caption or stickers on a Story, so any on-screen text has to be burned into the
+ * video first; storyMedia is an optional separate video URL for that, otherwise the reel's own video is used.
+ */
+export function toZernioStory(input: PostInput, accountId: string) {
+  if (input.when !== "schedule") throw new Error("A story before the reel needs a scheduled reel");
+  const media = Array.isArray(input.media) ? input.media : [];
+  const first = (media[0] ?? {}) as { url?: unknown; type?: unknown };
+  if (media.length !== 1 || first.type !== "video") throw new Error("A story before the reel needs a single video");
+  const reelAt = typeof input.scheduledFor === "string" ? new Date(input.scheduledFor) : null;
+  if (!reelAt || Number.isNaN(reelAt.getTime())) throw new Error("Choose a date and time");
+  const storyAt = new Date(reelAt.getTime() - DAY_MS);
+  if (storyAt.getTime() < Date.now() + 60_000) throw new Error("The day before the reel is already in the past, so the story could not be scheduled");
+  return {
+    content: "",
+    mediaItems: [{ type: "video", url: mediaUrl(typeof input.storyMedia === "string" && input.storyMedia ? input.storyMedia : first.url) }],
+    platforms: [{ platform: "instagram", accountId, platformSpecificData: { contentType: "story" } }],
+    scheduledFor: storyAt.toISOString(),
+    timezone: typeof input.timezone === "string" && input.timezone ? input.timezone : "Asia/Jerusalem",
+  };
+}
+
 async function handlePosts(request: Request, env: Env, url: URL): Promise<Response | null> {
   if (request.method === "POST" && url.pathname === "/api/media/upload") {
     const contentType = (request.headers.get("content-type") ?? "").split(";")[0]?.trim() ?? "";
@@ -350,6 +375,7 @@ async function handlePosts(request: Request, env: Env, url: URL): Promise<Respon
     const input = await request.json() as PostInput;
     const { accountId, profileId } = await resolveAccount(env);
     const automationBody = input.automation ? toZernioBody(input.automation as RuleInput) : null;
+    const storyBody = input.storyFirst === true ? toZernioStory(input, accountId) : null;
     const created = await zernio<{ post?: ZernioPost }>(env, "/posts", { method: "POST", body: JSON.stringify(toZernioPost(input, accountId)) });
     const post = created.post ?? {};
     let automation: ZernioAutomation | null = null;
@@ -366,7 +392,16 @@ async function handlePosts(request: Request, env: Env, url: URL): Promise<Respon
         automationError = error instanceof Error ? error.message : "The automation was not created";
       }
     }
-    return json({ post: toScheduledPost(post), automation: automation ? toRule(automation) : null, automationError }, 201);
+    let story: ZernioPost | null = null;
+    let storyError: string | null = null;
+    if (storyBody) {
+      try {
+        story = (await zernio<{ post?: ZernioPost }>(env, "/posts", { method: "POST", body: JSON.stringify(storyBody) })).post ?? null;
+      } catch (error) {
+        storyError = error instanceof Error ? error.message : "The story was not created";
+      }
+    }
+    return json({ post: toScheduledPost(post), story: story ? toScheduledPost(story) : null, storyError, automation: automation ? toRule(automation) : null, automationError }, 201);
   }
 
   const action = /^\/api\/posts\/([0-9a-f]{24})(\/publish)?$/i.exec(url.pathname);
