@@ -763,7 +763,7 @@ const JAVASCRIPT = String.raw`
       var cls='mday'+(d.getUTCMonth()!==m?' out':'')+(key===todayKey?' today':'')+(key===calSel?' sel':'');
       cells.push('<button type="button" class="'+cls+'" data-day="'+key+'" aria-label="'+d.getUTCDate()+' '+(list.length?list.length+' פרסומים':'אין פרסומים')+'"><b>'+d.getUTCDate()+'</b>'+list.slice(0,3).map(chipHtml).join('')+(list.length>3?'<span class="more-chip">ועוד '+(list.length-3)+'</span>':'')+'</button>')}
     byId('monthGrid').innerHTML=cells.join('');renderDay(byDay)}
-  function renderDay(byDay){var box=byId('dayDetail');if(!calSel){box.innerHTML='<div class="legend"><span><i class="lg-s"></i>מתוזמן</span><span><i class="lg-p"></i>פורסם</span><span><i class="lg-f"></i>נכשל</span><span><i class="lg-a"></i>עם אוטומציה</span><span>לחיצה על יום מציגה את הפרטים</span></div>';return}
+  function renderDay(byDay){var box=byId('dayDetail');if(!state.token){box.innerHTML='<div class="empty-rules">מתחברים עם מפתח הניהול בתחתית התפריט כדי לראות את הלוז.</div>';return}if(!calSel){box.innerHTML='<div class="legend"><span><i class="lg-s"></i>מתוזמן</span><span><i class="lg-p"></i>פורסם</span><span><i class="lg-f"></i>נכשל</span><span><i class="lg-a"></i>עם אוטומציה</span><span>לחיצה על יום מציגה את הפרטים</span></div>';return}
     var list=(byDay[calSel]||[]);var title=new Date(calSel+'T12:00:00Z').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});box.innerHTML='<h3>'+title+'</h3>';
     if(!list.length){box.innerHTML+='<div class="empty-rules">אין פרסומים ביום הזה. יוצרים אחד ב"יצירת פוסט".</div>';return}
     var wrap=document.createElement('div');wrap.className='sched';list.forEach(function(p){wrap.appendChild(postRow(p))});box.appendChild(wrap)}
