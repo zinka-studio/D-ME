@@ -49,6 +49,7 @@
 |---|---|
 | `src/` | הדשבורד וה-API שלו (`zernio.ts`, `admin-ui.ts`, `index.ts`) |
 | `public/` | הפונט Rubik והאייקונים (נארזים לתוך הקוד בפריסה) |
+| `mcp/` | שרת MCP שמאפשר ל-Claude לנהל אוטומציות ופוסטים ישירות ([הוראות](mcp/README.md)) |
 | `scripts/setup.mjs` | התקנה מהטרמינל, למי שמעדיף |
 | `AGENTS.md` | ההנחיות לסוכן |
 | `docs/AGENT_PLAYBOOK_HE.md` | התסריט המלא של ההקמה |
