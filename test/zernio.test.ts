@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { handleZernioAdmin, toRule, toZernioBody, toZernioPost, zernioEnabled } from "../src/zernio";
+import { handleZernioAdmin, toRule, toZernioBody, toZernioPost, toZernioStory, zernioEnabled } from "../src/zernio";
 
 const env = { ADMIN_TOKEN: "admin", ZERNIO_API_KEY: "sk_test" } as unknown as Env;
 const auth = { Authorization: "Bearer admin", "Content-Type": "application/json" };
@@ -161,5 +161,22 @@ describe("Zernio mode", () => {
     const response = await handleZernioAdmin(new Request(url, { method: "DELETE", headers: auth }), env, url);
     expect(response.status).toBe(200);
     expect(calls[0]).toMatchObject({ method: "DELETE" });
+  });
+});
+
+describe("story before the reel", () => {
+  it("builds a story one day before a single scheduled video", () => {
+    const at = new Date(Date.now() + 3 * 86_400_000);
+    const story = toZernioStory({ media: [{ url: "https://media.zernio.com/r.mp4", type: "video" }], when: "schedule", scheduledFor: at.toISOString() }, "acc1");
+    expect(new Date(story.scheduledFor).getTime()).toBe(at.getTime() - 86_400_000);
+    expect(story.platforms[0]?.platformSpecificData).toEqual({ contentType: "story" });
+    expect(story.content).toBe("");
+  });
+  it("uses a separate story video when given and rejects what cannot be a story", () => {
+    const at = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    expect(toZernioStory({ media: [{ url: "https://media.zernio.com/r.mp4", type: "video" }], when: "schedule", scheduledFor: at, storyMedia: "https://media.zernio.com/s.mp4" }, "a").mediaItems[0]?.url).toBe("https://media.zernio.com/s.mp4");
+    expect(() => toZernioStory({ media: [{ url: "https://media.zernio.com/a.jpg", type: "image" }], when: "schedule", scheduledFor: at }, "a")).toThrow();
+    expect(() => toZernioStory({ media: [{ url: "https://media.zernio.com/r.mp4", type: "video" }], when: "now" }, "a")).toThrow();
+    expect(() => toZernioStory({ media: [{ url: "https://media.zernio.com/r.mp4", type: "video" }], when: "schedule", scheduledFor: new Date(Date.now() + 3_600_000).toISOString() }, "a")).toThrow();
   });
 });
