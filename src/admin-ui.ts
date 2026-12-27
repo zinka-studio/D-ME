@@ -196,7 +196,7 @@ const HTML = `<!doctype html>
       <div class="sched" id="scheduledList" hidden></div></section>
     <section class="view" id="analyticsView" hidden aria-label="אנליטיקות">
       <div class="toolbar ana-bar">
-        <div class="seg" role="radiogroup" aria-label="זמן מהפרסום"><label><input type="radio" name="anaWin" value="h1"><span>שעה ראשונה</span></label><label><input type="radio" name="anaWin" value="h5"><span>5 שעות</span></label><label><input type="radio" name="anaWin" value="d1" checked><span>יום</span></label><label><input type="radio" name="anaWin" value="w1"><span>שבוע</span></label><label><input type="radio" name="anaWin" value="now"><span>עד עכשיו</span></label></div>
+        <div class="seg" role="radiogroup" aria-label="זמן מהפרסום"><label><input type="radio" name="anaWin" value="h1"><span>קריאה ראשונה</span></label><label><input type="radio" name="anaWin" value="h5"><span>5 שעות</span></label><label><input type="radio" name="anaWin" value="d1" checked><span>יום</span></label><label><input type="radio" name="anaWin" value="w1"><span>שבוע</span></label><label><input type="radio" name="anaWin" value="now"><span>עד עכשיו</span></label></div>
         <div class="seg" role="radiogroup" aria-label="סוג תוכן"><label><input type="radio" name="anaKind" value="all" checked><span>הכול</span></label><label><input type="radio" name="anaKind" value="reel"><span>רילים</span></label><label><input type="radio" name="anaKind" value="carousel"><span>קרוסלות</span></label><label><input type="radio" name="anaKind" value="image"><span>תמונות</span></label></div>
         <div class="ana-actions"><button type="button" class="btn" id="anaCopy">העתקה לקלוד או קודקס</button><button type="button" class="btn" id="anaJson">הורדת JSON</button><button type="button" class="btn" id="anaRefresh">רענון</button></div>
       </div>
@@ -823,7 +823,7 @@ const JAVASCRIPT = String.raw`
 
   /* ---------- analytics ---------- */
   var ana={data:null,win:'d1',kind:'all',sort:'views',loading:false};
-  var ANA_WIN={h1:'שעה ראשונה',h5:'5 שעות',d1:'יום',w1:'שבוע',now:'עד עכשיו'};
+  var ANA_WIN={h1:'קריאה ראשונה',h5:'5 שעות',d1:'יום',w1:'שבוע',now:'עד עכשיו'};
   var ANA_KIND={reel:'ריל',carousel:'קרוסלה',image:'תמונה',video:'סרטון',story:'סטורי'};
   var ANA_COLS=[['views','צפיות'],['likes','לייקים'],['comments','תגובות'],['shares','שיתופים'],['saves','שמירות'],['interactions','אינטראקציות']];
   var ANA_NOW=[['reach','חשבונות שנחשפו'],['profileViews','כניסות לפרופיל'],['follows','עוקבים חדשים']];
@@ -838,7 +838,7 @@ const JAVASCRIPT = String.raw`
     tbl.tBodies[0].innerHTML=rows.length?rows.map(function(p){var v=anaVals(p);var d=new Date(p.publishedAt);var date=d.toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric',timeZone:'Asia/Jerusalem'})+' · '+ilTime(p.publishedAt);
       var thumb=p.thumbnailUrl?'<img src="'+escapeHtml(p.thumbnailUrl)+'" alt="" loading="lazy">':'<span class="ana-ph">◷</span>';var cap=escapeHtml(text(p.caption,'בלי תיאור').slice(0,90));
       var head='<td class="ana-post">'+(p.url?'<a href="'+escapeHtml(p.url)+'" target="_blank" rel="noopener">':'<a>')+thumb+'<span><b>'+cap+'</b><small>'+(ANA_KIND[p.kind]||'פוסט')+' · '+date+'</small></span></a></td>';
-      var cells=cols.map(function(c){if(!v)return '<td><small>'+(Date.now()-new Date(p.publishedAt).getTime()<{h1:1,h5:5,d1:24,w1:168}[ana.win]*36e5?'עוד לא הגיע':'אין קריאה')+'</small></td>';var val=Number(v[c[0]]||0);return '<td class="'+(val&&val===best[c[0]]?'top':'')+'">'+num(val)+(c[0]==='views'&&v.ageMinutes!=null?'<small>אחרי '+anaAge(v.ageMinutes)+'</small>':'')+'</td>'}).join('');
+      var cells=cols.map(function(c){if(!v)return '<td><small>'+(Date.now()-new Date(p.publishedAt).getTime()<{h1:4,h5:5,d1:24,w1:168}[ana.win]*36e5?'עוד לא הגיע':'אין קריאה')+'</small></td>';var val=Number(v[c[0]]||0);return '<td class="'+(val&&val===best[c[0]]?'top':'')+'">'+num(val)+(c[0]==='views'&&v.ageMinutes!=null?'<small>אחרי '+anaAge(v.ageMinutes)+'</small>':'')+'</td>'}).join('');
       return '<tr>'+head+cells+'</tr>'}).join(''):'<tr><td colspan="10">אין פוסטים מהסוג הזה בתקופה.</td></tr>';
     var pick=function(key,label){var top=rows.filter(function(p){return anaVals(p)}).sort(function(a,b){return Number(anaVals(b)[key]||0)-Number(anaVals(a)[key]||0)})[0];if(!top)return '';return '<div class="stat"><span>'+label+' ('+ANA_WIN[ana.win]+')</span><b>'+num(anaVals(top)[key]||0)+'</b><small>'+escapeHtml(text(top.caption,'בלי תיאור').slice(0,60))+'</small></div>'};
     byId('anaBest').innerHTML=pick('views','הכי הרבה צפיות')+pick('saves','הכי הרבה שמירות')+pick('shares','הכי הרבה שיתופים')+pick('interactions','הכי הרבה אינטראקציות')}
