@@ -63,6 +63,8 @@ npm test
 npx wrangler deploy
 ```
 
+`npm run deploy` מיועד רק אחרי `npm run setup -- --apply` (הוא משתמש ב-`wrangler.local.jsonc` שההתקנה יוצרת). בלי התקנה כזו מריצים `npx wrangler deploy`.
+
 סודות ב-Worker: `ADMIN_TOKEN` (סיסמת הדשבורד) ו-`ZERNIO_API_KEY`. לפיתוח מקומי מעתיקים את `.dev.vars.example` ל-`.dev.vars`.
 
 ## רישיון
