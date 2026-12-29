@@ -115,6 +115,17 @@ describe("Zernio mode", () => {
     expect((automationCall?.body as { platformPostId?: string })?.platformPostId).toBeUndefined();
   });
 
+  it("marks a scheduled story as a story in the post list", async () => {
+    stubZernio({ "/accounts?platform": accounts, "/posts": { posts: [
+      { _id: "a".repeat(24), scheduledFor: "2026-12-29T18:52:00Z", mediaItems: [{ type: "video", url: "https://media.zernio.com/s.mp4" }], platforms: [{ platform: "instagram", status: "scheduled", platformSpecificData: { contentType: "story" } }] },
+      { _id: "b".repeat(24), scheduledFor: "2026-12-30T18:52:00Z", mediaItems: [{ type: "video", url: "https://media.zernio.com/r.mp4" }], platforms: [{ platform: "instagram", status: "scheduled" }] },
+    ] } });
+    const url = new URL("https://w.test/api/posts");
+    const response = await handleZernioAdmin(new Request(url, { headers: auth }), env, url);
+    const payload = await response.json<{ posts: Array<{ kind: string }> }>();
+    expect(payload.posts.map((p) => p.kind)).toEqual(["story", "video"]);
+  });
+
   it("lists automations for the connected account's profile", async () => {
     const calls = stubZernio({ "/accounts?platform": accounts, "/comment-automations": { automations: [{ id: "a1", keywords: ["x"], isActive: true }] } });
     const url = new URL("https://w.test/api/automations");

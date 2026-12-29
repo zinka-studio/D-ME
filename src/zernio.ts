@@ -252,14 +252,17 @@ const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 interface ZernioPost {
   _id?: string; content?: string; status?: string; scheduledFor?: string; timezone?: string;
   mediaItems?: Array<{ type?: string; url?: string; thumbnail?: string }>;
-  platforms?: Array<{ platform?: string; status?: string; platformPostId?: string; platformPostUrl?: string; errorMessage?: string; publishedAt?: string; scheduledFor?: string }>;
+  platforms?: Array<{ platform?: string; status?: string; platformPostId?: string; platformPostUrl?: string; errorMessage?: string; publishedAt?: string; scheduledFor?: string; platformSpecificData?: { contentType?: string } }>;
 }
 
 function toScheduledPost(post: ZernioPost) {
   const instagram = post.platforms?.find((platform) => platform.platform === "instagram") ?? post.platforms?.[0];
   const first = post.mediaItems?.[0];
+  const contentType = String(instagram?.platformSpecificData?.contentType ?? "").toLowerCase();
+  const kind = contentType === "story" ? "story" : contentType === "reels" || contentType === "reel" ? "reel" : (post.mediaItems?.length ?? 0) > 1 ? "carousel" : first?.type === "video" ? "video" : "image";
   return {
     id: post._id ?? "",
+    kind,
     caption: post.content ?? "",
     status: instagram?.status ?? post.status ?? "",
     scheduledFor: post.scheduledFor ?? instagram?.scheduledFor ?? instagram?.publishedAt ?? null,
